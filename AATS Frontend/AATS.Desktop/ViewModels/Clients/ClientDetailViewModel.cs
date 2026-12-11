@@ -46,7 +46,11 @@ public partial class ClientDetailViewModel : ViewModelBase
     // General Information Card fields
     public string DisplayBranch => Record?.Branch ?? "Central";
     public string DisplayCategory => Record?.Category ?? "Loyal";
-    public string DisplayRegistrationDate => Record?.Date.ToString("yyyy-MM-dd") ?? "N/A";
+    public string DisplayRegistrationDate => (Record != null && Record.Date.Year > 1) 
+        ? Record.Date.ToString("yyyy-MM-dd") 
+        : ((Record != null && Record.CreatedAt.Year > 1) 
+            ? Record.CreatedAt.ToString("yyyy-MM-dd") 
+            : DateTime.UtcNow.ToString("yyyy-MM-dd"));
     public string DisplayName => Record?.Name ?? "N/A";
     public string DisplayStatus => Record?.Status ?? "Active";
     public string DisplayPhone => Record?.Phone ?? "N/A";
@@ -170,24 +174,8 @@ public partial class ClientDetailViewModel : ViewModelBase
     private void PreviewDocument(AppDocument doc)
     {
         if (doc == null) return;
-        var path = doc.ImagePath ?? doc.FileName;
-        if (string.IsNullOrEmpty(path)) return;
-
-        try
-        {
-            if (path.StartsWith("http", StringComparison.OrdinalIgnoreCase) || System.IO.File.Exists(path))
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
-            }
-            else
-            {
-                NotificationService.Instance.AddNotification("Preview", $"Previewing document: {doc.FileName}");
-            }
-        }
-        catch (Exception ex)
-        {
-            NotificationService.Instance.AddNotification("Error", $"Could not open preview: {ex.Message}");
-        }
+        var path = !string.IsNullOrWhiteSpace(doc.ImagePath) ? doc.ImagePath : doc.FileName;
+        ApiService.OpenDocument(path);
     }
 
     [RelayCommand]

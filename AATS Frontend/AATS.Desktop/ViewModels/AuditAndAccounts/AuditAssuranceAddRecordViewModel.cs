@@ -314,15 +314,23 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
             ChequeAmount = record.ChequeAmount ?? 0.00m;
             ChequeStatus = record.ChequeStatus ?? "Pending";
 
-            // Pre-fill UploadedFiles
+            // Pre-fill files into categories
             if (record.SourceDocuments != null)
             {
                 foreach (var doc in record.SourceDocuments)
                 {
-                    if (!string.IsNullOrEmpty(doc.FileName))
-                    {
-                        UploadedFiles.Add(doc.FileName);
-                    }
+                    var cat = doc.Description ?? "";
+                    if (string.Equals(cat, "BR", StringComparison.OrdinalIgnoreCase)) BRFiles.Add(doc);
+                    else if (string.Equals(cat, "Form 01", StringComparison.OrdinalIgnoreCase) || string.Equals(cat, "Form01", StringComparison.OrdinalIgnoreCase)) Form01Files.Add(doc);
+                    else if (string.Equals(cat, "Article of Association", StringComparison.OrdinalIgnoreCase) || string.Equals(cat, "ArticleOfAssociation", StringComparison.OrdinalIgnoreCase)) ArticleofAssociationFiles.Add(doc);
+                    else if (string.Equals(cat, "Previous Accounts", StringComparison.OrdinalIgnoreCase)) PreviousAccountsFiles.Add(doc);
+                    else if (string.Equals(cat, "Bank Confirmation", StringComparison.OrdinalIgnoreCase)) BankConfirmationFiles.Add(doc);
+                    else if (string.Equals(cat, "Bank Statement", StringComparison.OrdinalIgnoreCase)) BankStatementFiles.Add(doc);
+                    else if (string.Equals(cat, "Asset Details", StringComparison.OrdinalIgnoreCase)) AssetDetailsFiles.Add(doc);
+                    else if (string.Equals(cat, "Liability Details", StringComparison.OrdinalIgnoreCase)) LiabilityDetailsFiles.Add(doc);
+                    else if (string.Equals(cat, "Expense Details", StringComparison.OrdinalIgnoreCase)) ExpenseDetailsFiles.Add(doc);
+                    else if (string.Equals(cat, "Logo", StringComparison.OrdinalIgnoreCase)) LogoFiles.Add(doc);
+                    else BRFiles.Add(doc);
                 }
             }
         }
@@ -454,26 +462,66 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
                     }
                 }
 
-                // Upload new local files to R2; keep existing R2 URLs as-is
-                var localFiles = UploadedFiles.Where(f => !f.StartsWith("http", StringComparison.OrdinalIgnoreCase)).ToList();
-                var existingUrls = UploadedFiles.Where(f => f.StartsWith("http", StringComparison.OrdinalIgnoreCase)).ToList();
+                var categoryLists = new System.Collections.Generic.List<(string Category, System.Collections.ObjectModel.ObservableCollection<SourceDocument> Files)>
+                {
+                    ("BR", BRFiles),
+                    ("Form 01", Form01Files),
+                    ("Article of Association", ArticleofAssociationFiles),
+                    ("Previous Accounts", PreviousAccountsFiles),
+                    ("Bank Confirmation", BankConfirmationFiles),
+                    ("Bank Statement", BankStatementFiles),
+                    ("Asset Details", AssetDetailsFiles),
+                    ("Liability Details", LiabilityDetailsFiles),
+                    ("Expense Details", ExpenseDetailsFiles),
+                    ("Logo", LogoFiles)
+                };
 
                 var uploadedDocs = new System.Collections.Generic.List<SourceDocument>();
+                var tempId = _originalRecord?.ID ?? Guid.NewGuid().ToString();
 
-                // Keep existing URL-based docs
-                foreach (var url in existingUrls)
+                foreach (var tuple in categoryLists)
                 {
-                    uploadedDocs.Add(new SourceDocument { FileName = System.IO.Path.GetFileName(new Uri(url).LocalPath), Url = url, Description = "Uploaded document" });
+                    var cat = tuple.Category;
+                    var files = tuple.Files;
+                    var localFiles = files.Where(f => !string.IsNullOrWhiteSpace(f.Url) && System.IO.File.Exists(f.Url)).Select(f => f.Url!).ToList();
+                    var existingDocs = files.Where(f => !string.IsNullOrWhiteSpace(f.Url) && !System.IO.File.Exists(f.Url)).ToList();
+
+                    foreach (var doc in existingDocs)
+                    {
+                        uploadedDocs.Add(new SourceDocument 
+                        { 
+                            Id = doc.Id, 
+                            FileName = !string.IsNullOrWhiteSpace(doc.FileName) ? doc.FileName : System.IO.Path.GetFileName(doc.Url ?? "document"), 
+                            Url = doc.Url, 
+                            Description = !string.IsNullOrWhiteSpace(doc.Description) ? doc.Description : cat 
+                        });
+                    }
+
+                    if (localFiles.Count > 0)
+                    {
+                        var uploaded = await ApiService.Instance.UploadDocumentsAsync(localFiles, "Assurance", tempId);
+                        foreach (var u in uploaded)
+                        {
+                            uploadedDocs.Add(new SourceDocument { FileName = u.FileName, Url = u.Url, Description = cat });
+                        }
+                    }
                 }
 
-                // Upload new local files
-                if (localFiles.Count > 0)
+                // Also include any UploadedFiles
+                var genericLocal = UploadedFiles.Where(f => !string.IsNullOrWhiteSpace(f) && System.IO.File.Exists(f)).ToList();
+                var genericUrls = UploadedFiles.Where(f => !string.IsNullOrWhiteSpace(f) && !System.IO.File.Exists(f)).ToList();
+                foreach (var url in genericUrls)
                 {
-                    var tempId = _originalRecord?.ID ?? Guid.NewGuid().ToString();
-                    var uploaded = await ApiService.Instance.UploadDocumentsAsync(localFiles, "Assurance", tempId);
+                    string fileName = System.IO.Path.GetFileName(url);
+                    if (string.IsNullOrWhiteSpace(fileName)) fileName = "document";
+                    uploadedDocs.Add(new SourceDocument { FileName = fileName, Url = url, Description = "BR" });
+                }
+                if (genericLocal.Count > 0)
+                {
+                    var uploaded = await ApiService.Instance.UploadDocumentsAsync(genericLocal, "Assurance", tempId);
                     foreach (var u in uploaded)
                     {
-                        uploadedDocs.Add(new SourceDocument { FileName = u.FileName, Url = u.Url, Description = "Uploaded document" });
+                        uploadedDocs.Add(new SourceDocument { FileName = u.FileName, Url = u.Url, Description = "BR" });
                     }
                 }
                 
@@ -523,6 +571,8 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
                         PartialAmount = (PaymentStatus == "Paid") ? (SubTotal - Discount) : (PaymentStatus == "Partial" ? PartialAmount : 0),
                         Process = "BOOKKEEP",
                         CurrentStep = 1,
+                        CreatedByName = MainViewModel.Instance?.CurrentUser?.Username ?? "Admin",
+                        CreatedBy = Guid.TryParse(MainViewModel.Instance?.CurrentUser?.Id, out var uid) ? uid : null,
                         
                         // Map Cheque Details
                         ChequeBank = ChequeBank,
@@ -714,16 +764,25 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
             if (matched != null)
             {
                 SelectedClient = matched;
+                OnClientSelected(matched);
             }
         }
 
         public override void SelectClientCode(ClientRecord client)
         {
+            if (client == null) return;
             _isSelectingClient = true;
-            ClientId = client.ClientCode ?? string.Empty;
-            SelectedClient = client;
-            _isSelectingClient = false;
-            IsClientCodeDropdownOpen = false;
+            try
+            {
+                ClientId = client.ClientCode ?? string.Empty;
+                SelectedClient = client;
+                IsClientCodeDropdownOpen = false;
+                OnClientSelected(client);
+            }
+            finally
+            {
+                _isSelectingClient = false;
+            }
         }
 
         protected override void OnClientSelected(ClientRecord client)
@@ -745,7 +804,8 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
                         Id = doc.Id, 
                         FileName = doc.FileName, 
                         Url = doc.Url, 
-                        Description = doc.Description ?? "BR Document" 
+                        Description = "BR",
+                        AttachmentCategory = "BR"
                     });
                 }
             }
@@ -760,7 +820,8 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
                         Id = doc.Id, 
                         FileName = doc.FileName, 
                         Url = doc.Url, 
-                        Description = doc.Description ?? "Form 01 Document" 
+                        Description = "Form 01",
+                        AttachmentCategory = "Form 01"
                     });
                 }
             }
@@ -775,7 +836,8 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
                         Id = doc.Id, 
                         FileName = doc.FileName, 
                         Url = doc.Url, 
-                        Description = doc.Description ?? "Articles of Association" 
+                        Description = "Article of Association",
+                        AttachmentCategory = "Article of Association"
                     });
                 }
             }

@@ -341,24 +341,24 @@
                               GridLinesVisibility="None" RowBackground="Transparent">
                         <DataGrid.Columns>
                             <!-- Username (Avatar + Name) -->
-                            <DataGridTemplateColumn Header="Username" Width="240">
+                            <DataGridTemplateColumn Header="Username" Width="170">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" Margin="10,0">
                                             <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource HoverBg}" BorderBrush="{DynamicResource IconActionBorder}" BorderThickness="1">
                                                 <TextBlock Text="{Binding Initial}" Foreground="{DynamicResource TextSecondary}" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
-                                            <TextBlock Text="{Binding Username}" Foreground="{DynamicResource TextInput}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Username}" Foreground="{DynamicResource TextInput}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
                             <!-- Email -->
-                            <DataGridTemplateColumn Header="Email" Width="230">
+                            <DataGridTemplateColumn Header="Email" Width="180">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding Email}" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="10,0"/>
+                                        <TextBlock Text="{Binding Email}" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="10,0" TextTrimming="CharacterEllipsis"/>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -385,7 +385,7 @@
                             </DataGridTemplateColumn>
 
                             <!-- Role -->
-                            <DataGridTemplateColumn Header="Role" Width="200">
+                            <DataGridTemplateColumn Header="Role" Width="*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Margin="10,0" Classes="role-badge" 

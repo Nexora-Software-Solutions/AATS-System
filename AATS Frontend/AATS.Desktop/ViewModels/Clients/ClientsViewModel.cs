@@ -166,6 +166,8 @@ public partial class ClientsViewModel : ViewModelBase
     [ObservableProperty] private string _deleteConfirmMessage = string.Empty;
     private bool _isBulkDelete;
     private ClientRecord? _clientToDelete;
+    [ObservableProperty] private ObservableCollection<ClientRecord> _deletedClients = new();
+    [ObservableProperty] private bool _isTrashExpanded;
 
     public Action? NavigateToAddClient { get; set; }
     public Action<ClientRecord>? NavigateToDetail { get; set; }
@@ -181,8 +183,9 @@ public partial class ClientsViewModel : ViewModelBase
         {
             var branchesTask = DataService.Instance.GetBranchesAsync();
             var clientsTask = DataService.Instance.GetClientsAsync();
+            var deletedClientsTask = DataService.Instance.GetDeletedClientsAsync();
 
-            await Task.WhenAll(branchesTask, clientsTask);
+            await Task.WhenAll(branchesTask, clientsTask, deletedClientsTask);
 
             var branches = await branchesTask;
             AvailableBranches.Clear();
@@ -202,6 +205,14 @@ public partial class ClientsViewModel : ViewModelBase
                 client.PropertyChanged += OnRecordPropertyChanged;
                 _allClients.Add(client);
             }
+
+            var deleted = await deletedClientsTask;
+            DeletedClients.Clear();
+            foreach (var d in deleted)
+            {
+                DeletedClients.Add(d);
+            }
+
             ApplyFilter();
         }
         catch (Exception ex)
@@ -494,21 +505,18 @@ public partial class ClientsViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void ConfirmDelete()
+    private async Task ConfirmDelete()
     {
         IsDeleteConfirmVisible = false;
         if (_isBulkDelete)
         {
             var selected = _allClients.Where(c => c.IsSelected).ToList();
-            foreach (var client in selected) _allClients.Remove(client);
-            _ = DataService.Instance.DeleteClientsAsync(selected);
+            await DataService.Instance.DeleteClientsAsync(selected);
         }
         else if (_clientToDelete != null)
         {
             string clientName = _clientToDelete.Name ?? "Unknown";
-            _allClients.Remove(_clientToDelete);
-            
-            _ = DataService.Instance.DeleteClientsAsync(new[] { _clientToDelete });
+            await DataService.Instance.DeleteClientsAsync(new[] { _clientToDelete });
 
             LogService.Instance.AddLog("Delete", "Clients", _clientToDelete.Branch ?? "N/A", $"Deleted client: {clientName}");
             CloseClientDetail();
@@ -519,7 +527,7 @@ public partial class ClientsViewModel : ViewModelBase
         SelectedRecordCount = 0;
         HasSelectedRecords = false;
 
-        ApplyFilter();
+        await LoadDataAsync();
     }
 
     [RelayCommand]
@@ -527,5 +535,77 @@ public partial class ClientsViewModel : ViewModelBase
     {
         IsDeleteConfirmVisible = false;
         _clientToDelete = null;
+    }
+
+    [ObservableProperty] private bool _isRestoreConfirmVisible;
+    [ObservableProperty] private string _restoreConfirmMessage = string.Empty;
+    private ClientRecord? _clientToRestore;
+
+    [ObservableProperty] private bool _isPurgeConfirmVisible;
+    [ObservableProperty] private string _purgeConfirmMessage = string.Empty;
+    private ClientRecord? _clientToPurge;
+
+    [RelayCommand]
+    private void RestoreClient(ClientRecord? client)
+    {
+        if (client == null || string.IsNullOrEmpty(client.Id)) return;
+        _clientToRestore = client;
+        RestoreConfirmMessage = $"Are you sure you want to restore client '{client.Name}'? This record will be moved back to active clients.";
+        IsRestoreConfirmVisible = true;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmRestoreClient()
+    {
+        IsRestoreConfirmVisible = false;
+        if (_clientToRestore != null && !string.IsNullOrEmpty(_clientToRestore.Id))
+        {
+            bool success = await DataService.Instance.RestoreClientAsync(_clientToRestore.Id);
+            if (success)
+            {
+                LogService.Instance.AddLog("Restore", "Clients", _clientToRestore.Branch ?? "Central", $"Restored soft-deleted client: {_clientToRestore.Name}");
+                await LoadDataAsync();
+            }
+        }
+        _clientToRestore = null;
+    }
+
+    [RelayCommand]
+    private void CancelRestoreClient()
+    {
+        IsRestoreConfirmVisible = false;
+        _clientToRestore = null;
+    }
+
+    [RelayCommand]
+    private void PermanentlyDeleteClient(ClientRecord? client)
+    {
+        if (client == null || string.IsNullOrEmpty(client.Id)) return;
+        _clientToPurge = client;
+        PurgeConfirmMessage = $"Are you sure you want to permanently delete client '{client.Name}'? This action cannot be undone and will erase all data.";
+        IsPurgeConfirmVisible = true;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmPurgeClient()
+    {
+        IsPurgeConfirmVisible = false;
+        if (_clientToPurge != null && !string.IsNullOrEmpty(_clientToPurge.Id))
+        {
+            bool success = await DataService.Instance.PermanentlyDeleteClientAsync(_clientToPurge.Id);
+            if (success)
+            {
+                LogService.Instance.AddLog("Purge", "Clients", _clientToPurge.Branch ?? "Central", $"Permanently purged client: {_clientToPurge.Name}");
+                await LoadDataAsync();
+            }
+        }
+        _clientToPurge = null;
+    }
+
+    [RelayCommand]
+    private void CancelPurgeClient()
+    {
+        IsPurgeConfirmVisible = false;
+        _clientToPurge = null;
     }
 }

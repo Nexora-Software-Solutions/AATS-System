@@ -36,25 +36,17 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
         private string _selectedDocumentTab = "BR";
 
         public ObservableCollection<SourceDocument> FilteredDocuments =>
-            new(SourceDocuments.Where(d => (d.Description ?? "BR") == SelectedDocumentTab));
+            new(SourceDocuments.Where(d => MatchesDocumentCategory(d, SelectedDocumentTab)));
+
+        protected override void OnRecordLoaded(AuditRecord? value)
+        {
+            base.OnRecordLoaded(value);
+            OnPropertyChanged(nameof(FilteredDocuments));
+        }
 
         [RelayCommand]
         private void SelectDocumentTab(string tabName) => SelectedDocumentTab = tabName;
 
-        [RelayCommand]
-        private void PreviewSourceDocument(SourceDocument doc)
-        {
-            if (doc != null && !string.IsNullOrWhiteSpace(doc.Url ?? doc.FileName))
-            {
-                try
-                {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(doc.Url ?? doc.FileName) { UseShellExecute = true });
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[DEBUG] Error previewing document: {ex.Message}");
-                }
-            }
-        }
+
     }
 }

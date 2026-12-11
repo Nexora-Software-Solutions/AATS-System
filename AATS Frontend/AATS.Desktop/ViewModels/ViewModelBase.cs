@@ -69,9 +69,11 @@ namespace AATS.Desktop.ViewModels
 
         [ObservableProperty] private string _selectedClientId = string.Empty;
 
+        private bool _isLoadingClientDocuments = false;
+
         partial void OnSelectedClientChanged(ClientRecord? value)
         {
-            if (value != null)
+            if (value != null && !_isSelectingClient)
             {
                 _ = LoadClientDocumentsAndNotifyAsync(value);
             }
@@ -79,36 +81,88 @@ namespace AATS.Desktop.ViewModels
 
         private async System.Threading.Tasks.Task LoadClientDocumentsAndNotifyAsync(ClientRecord client)
         {
-            if (client != null && !string.IsNullOrEmpty(client.Id))
+            if (client == null || _isLoadingClientDocuments) return;
+            _isLoadingClientDocuments = true;
+
+            try
             {
-                try
+                if (!string.IsNullOrEmpty(client.Id))
                 {
-                    var freshClient = await DataService.Instance.GetClientByIdAsync(client.Id);
-                    if (freshClient != null)
+                    try
                     {
-                        client.BrAttachments = freshClient.BrAttachments;
-                        client.TinAttachments = freshClient.TinAttachments;
-                        client.Form01Attachments = freshClient.Form01Attachments;
-                        client.ArticleOfAssociationAttachments = freshClient.ArticleOfAssociationAttachments;
-                        client.NicAttachments = freshClient.NicAttachments;
-                        
-                        if (string.IsNullOrEmpty(client.Email)) client.Email = freshClient.Email;
-                        if (string.IsNullOrEmpty(client.Phone)) client.Phone = freshClient.Phone;
-                        if (string.IsNullOrEmpty(client.Name)) client.Name = freshClient.Name;
+                        var freshClient = await DataService.Instance.GetClientByIdAsync(client.Id);
+                        if (freshClient != null)
+                        {
+                            client.BrAttachments = freshClient.BrAttachments;
+                            client.TinAttachments = freshClient.TinAttachments;
+                            client.Form01Attachments = freshClient.Form01Attachments;
+                            client.ArticleOfAssociationAttachments = freshClient.ArticleOfAssociationAttachments;
+                            client.NicAttachments = freshClient.NicAttachments;
+                            
+                            if (string.IsNullOrEmpty(client.Email)) client.Email = freshClient.Email;
+                            if (string.IsNullOrEmpty(client.Phone)) client.Phone = freshClient.Phone;
+                            if (string.IsNullOrEmpty(client.Name)) client.Name = freshClient.Name;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"[DEBUG] Error fetching fresh client details: {ex.Message}");
                     }
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"[DEBUG] Error fetching fresh client details: {ex.Message}");
-                }
-            }
 
-            OnClientSelected(client!);
+                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    _isSelectingClient = true;
+                    try
+                    {
+                        OnClientSelected(client);
+                    }
+                    finally
+                    {
+                        _isSelectingClient = false;
+                    }
+                });
+            }
+            finally
+            {
+                _isLoadingClientDocuments = false;
+            }
         }
 
         protected virtual void OnClientSelected(ClientRecord client)
         {
-            // Derived view models can override to implement automatic document inheritance
+            if (client == null) return;
+            try
+            {
+                var clientNameProp = this.GetType().GetProperty("ClientName");
+                if (clientNameProp != null && clientNameProp.CanWrite)
+                {
+                    clientNameProp.SetValue(this, client.Name ?? string.Empty);
+                }
+                var clientIdProp = this.GetType().GetProperty("ClientId");
+                if (clientIdProp != null && clientIdProp.CanWrite)
+                {
+                    var curVal = clientIdProp.GetValue(this) as string;
+                    if (string.IsNullOrEmpty(curVal) || !string.Equals(curVal, client.ClientCode, StringComparison.OrdinalIgnoreCase))
+                    {
+                        clientIdProp.SetValue(this, client.ClientCode ?? string.Empty);
+                    }
+                }
+                var emailProp = this.GetType().GetProperty("Email");
+                if (emailProp != null && emailProp.CanWrite && !string.IsNullOrEmpty(client.Email))
+                {
+                    emailProp.SetValue(this, client.Email);
+                }
+                var phoneProp = this.GetType().GetProperty("PhoneNo") ?? this.GetType().GetProperty("Phone");
+                if (phoneProp != null && phoneProp.CanWrite && !string.IsNullOrEmpty(client.Phone))
+                {
+                    phoneProp.SetValue(this, client.Phone);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[ViewModelBase] Error auto-populating client fields: {ex.Message}");
+            }
         }
 
         protected async System.Threading.Tasks.Task LoadClientCodesAsync(Func<string>? getClientIdText = null)
@@ -135,8 +189,10 @@ namespace AATS.Desktop.ViewModels
             }
         }
 
-        protected void FilterClientCodes(string? text)
+        protected virtual void FilterClientCodes(string? text)
         {
+            if (_isSelectingClient) return;
+
             ClientCodeSuggestions.Clear();
             HighlightedSuggestionIndex = -1;
 
@@ -155,19 +211,22 @@ namespace AATS.Desktop.ViewModels
                 foreach (var client in filtered)
                     ClientCodeSuggestions.Add(client);
 
-                // Dynamically resolve SelectedClient on exact case-insensitive match
-                SelectedClient = _allClients.FirstOrDefault(c => string.Equals(c.ClientCode, text, StringComparison.OrdinalIgnoreCase));
+                var match = _allClients.FirstOrDefault(c => string.Equals(c.ClientCode, text, StringComparison.OrdinalIgnoreCase));
+                if (match != null)
+                {
+                    SelectedClient = match;
+                    OnClientSelected(match);
+                }
             }
 
-            if (!_isSelectingClient)
-            {
-                bool isExactMatch = SelectedClient != null && string.Equals(SelectedClient.ClientCode, text, StringComparison.OrdinalIgnoreCase);
-                                IsClientCodeDropdownOpen = ClientCodeSuggestions.Count > 0 && !isExactMatch;
-            }
+            bool isExactMatch = SelectedClient != null && string.Equals(SelectedClient.ClientCode, text, StringComparison.OrdinalIgnoreCase);
+            IsClientCodeDropdownOpen = ClientCodeSuggestions.Count > 0 && !isExactMatch;
         }
 
         protected void FilterClientNames(string? text)
         {
+            if (_isSelectingClient) return;
+
             ClientNameSuggestions.Clear();
             HighlightedSuggestionIndex = -1;
 
@@ -186,14 +245,16 @@ namespace AATS.Desktop.ViewModels
                 foreach (var client in filtered)
                     ClientNameSuggestions.Add(client);
 
-                SelectedClient = _allClients.FirstOrDefault(c => string.Equals(c.Name, text, StringComparison.OrdinalIgnoreCase));
+                var match = _allClients.FirstOrDefault(c => string.Equals(c.Name, text, StringComparison.OrdinalIgnoreCase));
+                if (match != null)
+                {
+                    SelectedClient = match;
+                    OnClientSelected(match);
+                }
             }
 
-            if (!_isSelectingClient)
-            {
-                bool isExactMatch = SelectedClient != null && string.Equals(SelectedClient.Name, text, StringComparison.OrdinalIgnoreCase);
-                IsClientNameDropdownOpen = ClientNameSuggestions.Count > 0 && !isExactMatch;
-            }
+            bool isExactMatch = SelectedClient != null && string.Equals(SelectedClient.Name, text, StringComparison.OrdinalIgnoreCase);
+            IsClientNameDropdownOpen = ClientNameSuggestions.Count > 0 && !isExactMatch;
         }
 
         protected void FilterBanks(string? text)
@@ -223,10 +284,17 @@ namespace AATS.Desktop.ViewModels
         {
             if (client == null) return;
             _isSelectingClient = true;
-            SelectedClient = client;
-            SelectedClientId = client.ClientCode ?? string.Empty;
-            IsClientCodeDropdownOpen = false;
-                        _isSelectingClient = false;
+            try
+            {
+                SelectedClient = client;
+                SelectedClientId = client.ClientCode ?? string.Empty;
+                IsClientCodeDropdownOpen = false;
+                OnClientSelected(client);
+            }
+            finally
+            {
+                _isSelectingClient = false;
+            }
 
             _ = LoadClientDocumentsAndNotifyAsync(client);
         }
@@ -236,10 +304,17 @@ namespace AATS.Desktop.ViewModels
         {
             if (client == null) return;
             _isSelectingClient = true;
-            SelectedClient = client;
-            SelectedClientId = client.ClientCode ?? string.Empty;
-            IsClientNameDropdownOpen = false;
-            _isSelectingClient = false;
+            try
+            {
+                SelectedClient = client;
+                SelectedClientId = client.ClientCode ?? string.Empty;
+                IsClientNameDropdownOpen = false;
+                OnClientSelected(client);
+            }
+            finally
+            {
+                _isSelectingClient = false;
+            }
 
             _ = LoadClientDocumentsAndNotifyAsync(client);
         }

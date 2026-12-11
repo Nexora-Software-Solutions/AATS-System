@@ -212,16 +212,25 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
             if (matched != null)
             {
                 SelectedClient = matched;
+                OnClientSelected(matched);
             }
         }
 
         public override void SelectClientCode(ClientRecord client)
         {
+            if (client == null) return;
             _isSelectingClient = true;
-            ClientId = client.ClientCode ?? string.Empty;
-            SelectedClient = client;
-            _isSelectingClient = false;
-            IsClientCodeDropdownOpen = false;
+            try
+            {
+                ClientId = client.ClientCode ?? string.Empty;
+                SelectedClient = client;
+                IsClientCodeDropdownOpen = false;
+                OnClientSelected(client);
+            }
+            finally
+            {
+                _isSelectingClient = false;
+            }
         }
 
         [RelayCommand]
@@ -254,15 +263,17 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
                 }
 
                 // Upload new local files to R2; keep existing R2 URLs as-is
-                var localFiles = UploadedFiles.Where(f => !f.StartsWith("http", StringComparison.OrdinalIgnoreCase)).ToList();
-                var existingUrls = UploadedFiles.Where(f => f.StartsWith("http", StringComparison.OrdinalIgnoreCase)).ToList();
+                var localFiles = UploadedFiles.Where(f => !string.IsNullOrWhiteSpace(f) && System.IO.File.Exists(f)).ToList();
+                var existingUrls = UploadedFiles.Where(f => !string.IsNullOrWhiteSpace(f) && !System.IO.File.Exists(f)).ToList();
 
                 var uploadedDocs = new System.Collections.Generic.List<SourceDocument>();
 
                 // Keep existing URL-based docs
                 foreach (var url in existingUrls)
                 {
-                    uploadedDocs.Add(new SourceDocument { FileName = System.IO.Path.GetFileName(new Uri(url).LocalPath), Url = url, Description = "Uploaded document" });
+                    string fileName = System.IO.Path.GetFileName(url);
+                    if (string.IsNullOrWhiteSpace(fileName)) fileName = "document";
+                    uploadedDocs.Add(new SourceDocument { FileName = fileName, Url = url, Description = "Uploaded document" });
                 }
 
                 // Upload new local files
@@ -412,7 +423,7 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ClientLogo) { UseShellExecute = true });
+                    ApiService.OpenDocument(ClientLogo);
                 }
                 catch (Exception ex)
                 {
@@ -459,7 +470,7 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+                    ApiService.OpenDocument(path);
                 }
                 catch (Exception ex)
                 {

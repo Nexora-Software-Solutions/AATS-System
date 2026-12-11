@@ -162,7 +162,7 @@ namespace AATS.Desktop.ViewModels.TaxFiling
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fileName) { UseShellExecute = true });
+                    ApiService.OpenDocument(fileName);
                 }
                 catch (Exception ex)
                 {
@@ -279,6 +279,11 @@ namespace AATS.Desktop.ViewModels.TaxFiling
         partial void OnClientIdChanged(string value)
         {
             FilterClientCodes(value);
+            var match = SharedClientsList?.FirstOrDefault(c => string.Equals(c.ClientCode, value, StringComparison.OrdinalIgnoreCase));
+            if (match != null)
+            {
+                OnClientSelected(match);
+            }
         }
 
         partial void OnChequeBankChanged(string value)
@@ -286,16 +291,28 @@ namespace AATS.Desktop.ViewModels.TaxFiling
             FilterBanks(value);
         }
 
-        public override void SelectClientCode(ClientRecord client)
+        protected override void OnClientSelected(ClientRecord client)
         {
-        _isSelectingClient = true;
+            if (client == null) return;
             ClientId = client.ClientCode ?? string.Empty;
             ClientName = client.Name ?? string.Empty;
             if (Guid.TryParse(client.Id, out var guid)) _clientGuid = guid;
             _branchGuid = client.BranchId;
             _branchName = client.Branch;
-            _isSelectingClient = false;
-        IsClientCodeDropdownOpen = false;
+            IsClientCodeDropdownOpen = false;
+        }
+
+        public override void SelectClientCode(ClientRecord client)
+        {
+            _isSelectingClient = true;
+            try
+            {
+                OnClientSelected(client);
+            }
+            finally
+            {
+                _isSelectingClient = false;
+            }
         }
 
         public override void SelectBank(string bank)

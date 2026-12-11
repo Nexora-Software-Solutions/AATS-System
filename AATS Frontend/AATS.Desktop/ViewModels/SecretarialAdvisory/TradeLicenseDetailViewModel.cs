@@ -49,10 +49,17 @@ public partial class TradeLicenseDetailViewModel : DetailViewModelBase
     private string _selectedSupportingDocumentTab = "Photos";
 
     public ObservableCollection<SourceDocument> FilteredCorporateDocuments =>
-        new(SourceDocuments.Where(d => (d.Description ?? "BR") == SelectedCorporateDocumentTab));
+        new(SourceDocuments.Where(d => MatchesDocumentCategory(d, SelectedCorporateDocumentTab)));
 
     public ObservableCollection<SourceDocument> FilteredSupportingDocuments =>
-        new(SourceDocuments.Where(d => (d.Description ?? "Photos") == SelectedSupportingDocumentTab));
+        new(SourceDocuments.Where(d => MatchesDocumentCategory(d, SelectedSupportingDocumentTab)));
+
+    protected override void OnRecordLoaded(AuditRecord? value)
+    {
+        base.OnRecordLoaded(value);
+        OnPropertyChanged(nameof(FilteredCorporateDocuments));
+        OnPropertyChanged(nameof(FilteredSupportingDocuments));
+    }
 
     [RelayCommand]
     private void SelectCorporateDocumentTab(string tabName) => SelectedCorporateDocumentTab = tabName;
@@ -60,21 +67,7 @@ public partial class TradeLicenseDetailViewModel : DetailViewModelBase
     [RelayCommand]
     private void SelectSupportingDocumentTab(string tabName) => SelectedSupportingDocumentTab = tabName;
 
-    [RelayCommand]
-    private void PreviewSourceDocument(SourceDocument doc)
-    {
-        if (doc != null && !string.IsNullOrWhiteSpace(doc.Url ?? doc.FileName))
-        {
-            try
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(doc.Url ?? doc.FileName) { UseShellExecute = true });
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[DEBUG] Error previewing document: {ex.Message}");
-            }
-        }
-    }
+
 
 
     // Document Management Collections
@@ -237,7 +230,7 @@ public partial class TradeLicenseDetailViewModel : DetailViewModelBase
         {
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(doc.ImagePath) { UseShellExecute = true });
+                ApiService.OpenDocument(doc.ImagePath);
             }
             catch (Exception ex)
             {

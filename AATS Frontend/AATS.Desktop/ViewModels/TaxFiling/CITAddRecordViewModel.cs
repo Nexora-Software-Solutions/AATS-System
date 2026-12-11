@@ -109,7 +109,7 @@ namespace AATS.Desktop.ViewModels.TaxFiling
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fileName) { UseShellExecute = true });
+                    ApiService.OpenDocument(fileName);
                 }
                 catch (Exception ex)
                 {
@@ -200,11 +200,6 @@ namespace AATS.Desktop.ViewModels.TaxFiling
                     else if (!string.IsNullOrEmpty(doc.FileName)) UploadedFiles.Add(doc.FileName);
                 }
             }
-            // For now, let's also just populate the dummy payment slip if it doesn't have documents
-            if (UploadedFiles.Count == 0 && record.Code != null)
-            {
-                UploadedFiles.Add($"Payment_Slip_{record.Code}.pdf");
-            }
         }
 
         private async Task LoadClientCodesAsync()
@@ -225,14 +220,17 @@ namespace AATS.Desktop.ViewModels.TaxFiling
             FilterClientCodes(value);
         }
 
-        private void FilterClientCodes(string? query)
+        protected override void FilterClientCodes(string? query)
         {
+            if (_isSelectingClient) return;
+
             if (string.IsNullOrWhiteSpace(query))
             {
                 ClientCodeSuggestions.Clear();
                 IsClientCodeDropdownOpen = false;
                 SelectedClientCategoryColor = "Transparent";
                 HasSelectedClientCategory = false;
+                SelectedClient = null;
                 return;
             }
 
@@ -248,7 +246,15 @@ namespace AATS.Desktop.ViewModels.TaxFiling
                 ClientCodeSuggestions.Add(client);
             }
 
-            IsClientCodeDropdownOpen = ClientCodeSuggestions.Any();
+            var match = _sharedClientsList.FirstOrDefault(c => string.Equals(c.ClientCode, query, StringComparison.OrdinalIgnoreCase));
+            if (match != null)
+            {
+                SelectedClient = match;
+                OnClientSelected(match);
+            }
+
+            bool isExactMatch = SelectedClient != null && string.Equals(SelectedClient.ClientCode, query, StringComparison.OrdinalIgnoreCase);
+            IsClientCodeDropdownOpen = ClientCodeSuggestions.Any() && !isExactMatch;
         }
 
         protected override void OnClientSelected(ClientRecord client)
@@ -261,31 +267,7 @@ namespace AATS.Desktop.ViewModels.TaxFiling
             
             SelectedClientCategoryColor = client.CategoryColor ?? "Transparent";
             HasSelectedClientCategory = true;
-
-            // Auto-populate TIN and BR documents uploaded during client registration
-            if (client.TinAttachments != null)
-            {
-                foreach (var doc in client.TinAttachments)
-                {
-                    var file = doc.Url ?? doc.FileName;
-                    if (!string.IsNullOrEmpty(file) && !UploadedFiles.Contains(file))
-                    {
-                        UploadedFiles.Add(file);
-                    }
-                }
-            }
-
-            if (client.BrAttachments != null)
-            {
-                foreach (var doc in client.BrAttachments)
-                {
-                    var file = doc.Url ?? doc.FileName;
-                    if (!string.IsNullOrEmpty(file) && !UploadedFiles.Contains(file))
-                    {
-                        UploadedFiles.Add(file);
-                    }
-                }
-            }
+            IsClientCodeDropdownOpen = false;
         }
 
         public override void SelectClientCode(ClientRecord client)
@@ -378,6 +360,7 @@ namespace AATS.Desktop.ViewModels.TaxFiling
                         PeriodType = DurationUnit.EndsWith("s") ? DurationUnit.Substring(0, DurationUnit.Length - 1) : DurationUnit,
                         PeriodNumber = Duration ?? string.Empty,
                         Process = "Pending",
+                        CreatedByName = MainViewModel.Instance?.CurrentUser?.Username ?? "Admin",
                         Notes = AuditorNotes
                     };
                     

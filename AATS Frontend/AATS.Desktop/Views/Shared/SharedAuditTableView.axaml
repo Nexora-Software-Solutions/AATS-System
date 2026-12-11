@@ -476,7 +476,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Classes="row-button" Classes.selected="{Binding IsSelected}" Command="{Binding $parent[UserControl].DataContext.DetailsCommand}" CommandParameter="{Binding}">
-                                        <TextBlock Text="{Binding CreatedByName}" Foreground="{DynamicResource TableCellFg}" FontSize="12" VerticalAlignment="Center" Margin="12,0" HorizontalAlignment="Left"/>
+                                        <TextBlock Text="{Binding DisplayCreatedByName}" Foreground="{DynamicResource TableCellFg}" FontSize="12" VerticalAlignment="Center" Margin="12,0" HorizontalAlignment="Left"/>
                                     </Button>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -737,26 +737,90 @@
                                             <i:Icon Value="fa-solid fa-credit-card" Foreground="{DynamicResource TextSecondary}" FontSize="14"/>
                                             <TextBlock Text="Billing &amp; Payment" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
                                         </StackPanel>
-                                        <Border Classes="drawer-card">
-                                            <StackPanel>
-                                                <Grid Classes="drawer-field-row" ColumnDefinitions="140, *">
-                                                    <TextBlock Grid.Column="0" Text="Payment Status:" Classes="drawer-label"/>
-                                                    <TextBlock Grid.Column="1" Text="{Binding SelectedRecord.PaymentStatus}" Classes="drawer-value"/>
-                                                </Grid>
-                                                <Grid Classes="drawer-field-row" ColumnDefinitions="140, *" IsVisible="{Binding SelectedRecord.IsPartial}">
-                                                    <TextBlock Grid.Column="0" Text="Partially Paid Amount:" Classes="drawer-label"/>
-                                                    <TextBlock Grid.Column="1" Text="{Binding SelectedRecord.PartialAmount, StringFormat='{}Rs. {0:N2}'}" Classes="drawer-value"/>
-                                                </Grid>
-                                                <Grid Classes="drawer-field-row" ColumnDefinitions="140, *">
-                                                    <TextBlock Grid.Column="0" Text="Outstanding Balance:" Classes="drawer-label"/>
-                                                    <TextBlock Grid.Column="1" Text="{Binding SelectedRecord.TotalPayment, StringFormat='{}Rs. {0:N2}'}" Classes="drawer-value"/>
-                                                </Grid>
-                                                <Grid Classes="drawer-field-row" ColumnDefinitions="140, *" Margin="0">
-                                                    <TextBlock Grid.Column="0" Text="Total Payment Due:" Classes="drawer-label"/>
-                                                    <TextBlock Grid.Column="1" Text="{Binding SelectedRecord.TotalPayment, StringFormat='{}Rs. {0:N2}'}" Classes="drawer-value"/>
-                                                </Grid>
-                                            </StackPanel>
-                                        </Border>
+                                         <Border Classes="drawer-card">
+                                             <StackPanel>
+                                                 <!-- View Mode -->
+                                                 <StackPanel IsVisible="{Binding !IsEditMode}">
+                                                     <Grid Classes="drawer-field-row" ColumnDefinitions="140, *">
+                                                         <TextBlock Grid.Column="0" Text="Payment Option:" Classes="drawer-label"/>
+                                                         <TextBlock Grid.Column="1" Text="{Binding SelectedRecord.PaymentOption, FallbackValue='Cash'}" Classes="drawer-value"/>
+                                                     </Grid>
+                                                     <Grid Classes="drawer-field-row" ColumnDefinitions="140, *">
+                                                         <TextBlock Grid.Column="0" Text="Payment Status:" Classes="drawer-label"/>
+                                                         <TextBlock Grid.Column="1" Text="{Binding SelectedRecord.PaymentStatus}" Classes="drawer-value"/>
+                                                     </Grid>
+                                                     <Grid Classes="drawer-field-row" ColumnDefinitions="140, *" IsVisible="{Binding SelectedRecord.IsPartial}">
+                                                         <TextBlock Grid.Column="0" Text="Partially Paid Amount:" Classes="drawer-label"/>
+                                                         <TextBlock Grid.Column="1" Text="{Binding SelectedRecord.PartialAmount, StringFormat='{}Rs. {0:N2}'}" Classes="drawer-value"/>
+                                                     </Grid>
+                                                     <Grid Classes="drawer-field-row" ColumnDefinitions="140, *">
+                                                         <TextBlock Grid.Column="0" Text="Total Payment Due:" Classes="drawer-label"/>
+                                                         <TextBlock Grid.Column="1" Text="{Binding SelectedRecord.TotalPayment, StringFormat='{}Rs. {0:N2}'}" Classes="drawer-value"/>
+                                                     </Grid>
+                                                     <Border IsVisible="{Binding SelectedRecord.ChequeNumber, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" 
+                                                             Background="{DynamicResource HoverBg}" CornerRadius="6" Padding="12" Margin="0,10,0,0">
+                                                         <StackPanel Spacing="6">
+                                                             <TextBlock Text="Cheque Details" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextHeading}"/>
+                                                             <TextBlock Text="{Binding SelectedRecord.ChequeNumber, StringFormat='{}No: {0}'}" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                                             <TextBlock Text="{Binding SelectedRecord.ChequeBank, StringFormat='{}Bank: {0}'}" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                                             <TextBlock Text="{Binding SelectedRecord.ChequeDate, StringFormat='{}Date: {0:yyyy-MM-dd}'}" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                                             <TextBlock Text="{Binding SelectedRecord.ChequeStatus, StringFormat='{}Status: {0}'}" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                                         </StackPanel>
+                                                     </Border>
+                                                 </StackPanel>
+
+                                                 <!-- Edit Mode -->
+                                                 <StackPanel IsVisible="{Binding IsEditMode}" Spacing="10">
+                                                     <Grid Classes="drawer-field-row" ColumnDefinitions="140, *">
+                                                         <TextBlock Grid.Column="0" Text="Sub Total (LKR):" Classes="drawer-label"/>
+                                                         <TextBox Grid.Column="1" Text="{Binding EditSubTotal}" Classes="drawer-input"/>
+                                                     </Grid>
+                                                     <Grid Classes="drawer-field-row" ColumnDefinitions="140, *">
+                                                         <TextBlock Grid.Column="0" Text="Discount (LKR):" Classes="drawer-label"/>
+                                                         <TextBox Grid.Column="1" Text="{Binding EditDiscount}" Classes="drawer-input"/>
+                                                     </Grid>
+                                                     <Grid Classes="drawer-field-row" ColumnDefinitions="140, *">
+                                                         <TextBlock Grid.Column="0" Text="Payment Option:" Classes="drawer-label"/>
+                                                         <ComboBox Grid.Column="1" ItemsSource="{Binding EditPaymentOptionOptions}" SelectedItem="{Binding EditPaymentOption}" Classes="drawer-input"/>
+                                                     </Grid>
+                                                     <Grid Classes="drawer-field-row" ColumnDefinitions="140, *">
+                                                         <TextBlock Grid.Column="0" Text="Payment Status:" Classes="drawer-label"/>
+                                                         <ComboBox Grid.Column="1" ItemsSource="{Binding EditPaymentStatusOptions}" SelectedItem="{Binding EditPaymentStatus}" Classes="drawer-input"/>
+                                                     </Grid>
+                                                     <Grid Classes="drawer-field-row" ColumnDefinitions="140, *" IsVisible="{Binding IsEditStatusPartial}">
+                                                         <TextBlock Grid.Column="0" Text="Partial Amount:" Classes="drawer-label"/>
+                                                         <TextBox Grid.Column="1" Text="{Binding EditPartialAmount}" Classes="drawer-input"/>
+                                                     </Grid>
+
+                                                     <!-- Cheque Details in Edit Mode -->
+                                                     <Border IsVisible="{Binding IsEditOptionCheque}" Background="{DynamicResource HoverBg}" CornerRadius="6" Padding="12" Margin="0,5,0,0">
+                                                         <StackPanel Spacing="10">
+                                                             <TextBlock Text="Cheque Details" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextHeading}"/>
+                                                             <Grid ColumnDefinitions="120, *">
+                                                                 <TextBlock Grid.Column="0" Text="Cheque No:" Classes="drawer-label"/>
+                                                                 <TextBox Grid.Column="1" Text="{Binding EditChequeNumber}" Classes="drawer-input"/>
+                                                             </Grid>
+                                                             <Grid ColumnDefinitions="120, *">
+                                                                 <TextBlock Grid.Column="0" Text="Cheque Date:" Classes="drawer-label"/>
+                                                                 <CalendarDatePicker Grid.Column="1" SelectedDate="{Binding EditChequeDate}" Classes="drawer-input"/>
+                                                             </Grid>
+                                                             <Grid ColumnDefinitions="120, *">
+                                                                 <TextBlock Grid.Column="0" Text="Bank Name:" Classes="drawer-label"/>
+                                                                 <AutoCompleteBox Grid.Column="1" ItemsSource="{Binding EditBanks}" Text="{Binding EditChequeBank}" FilterMode="StartsWith" MinimumPrefixLength="0" Classes="drawer-input"/>
+                                                             </Grid>
+                                                             <Grid ColumnDefinitions="120, *">
+                                                                 <TextBlock Grid.Column="0" Text="Amount:" Classes="drawer-label"/>
+                                                                 <TextBox Grid.Column="1" Text="{Binding EditChequeAmount}" Classes="drawer-input"/>
+                                                             </Grid>
+                                                             <Grid ColumnDefinitions="120, *">
+                                                                 <TextBlock Grid.Column="0" Text="Status:" Classes="drawer-label"/>
+                                                                 <ComboBox Grid.Column="1" ItemsSource="{Binding EditChequeStatusOptions}" SelectedItem="{Binding EditChequeStatus}" Classes="drawer-input"/>
+                                                             </Grid>
+                                                         </StackPanel>
+                                                     </Border>
+                                                 </StackPanel>
+                                             </StackPanel>
+                                         </Border>
                                     </StackPanel>
                                 <!-- Bottom spacer to ensure full scrollability -->
                                 <Border Height="40" Background="Transparent"/>

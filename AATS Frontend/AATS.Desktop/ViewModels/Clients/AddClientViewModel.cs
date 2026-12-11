@@ -402,7 +402,7 @@ namespace AATS.Desktop.ViewModels.Clients
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(filePath) { UseShellExecute = true });
+                    ApiService.OpenDocument(filePath);
                 }
                 catch (Exception ex)
                 {

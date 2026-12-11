@@ -103,7 +103,7 @@
         <Grid Grid.Column="0" RowDefinitions="Auto, Auto, *, Auto" Margin="25,20,25,10" VerticalAlignment="Top" ClipToBounds="False">
             <!-- Header -->
             <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,25" ZIndex="10">
-                <TextBlock Text="Client 360Â°" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                <TextBlock Text="Client 360°" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                 <Button Grid.Column="1" Classes="add-record-button" Command="{Binding OpenAddClientCommand}" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <i:Icon Value="fa-solid fa-user-plus" FontSize="14" Foreground="{DynamicResource AddRecordFg}"/>
@@ -425,6 +425,115 @@
                         </StackPanel>
                     </StackPanel>
                 </Grid>
+
+                <!-- Recently Deleted Clients Section (30-Day Retention Trash - Styled to match Main Table) -->
+                <Border Grid.Row="4" IsVisible="{Binding DeletedClients.Count}" Background="{DynamicResource CardBg}" CornerRadius="12" Padding="5" Margin="0,20,0,0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                    <Expander IsExpanded="{Binding IsTrashExpanded, Mode=TwoWay}" HorizontalAlignment="Stretch" Background="Transparent" BorderThickness="0">
+                        <Expander.Header>
+                            <Grid ColumnDefinitions="Auto, *, Auto" Margin="5,0">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <i:Icon Value="fa-solid fa-trash-can" Foreground="{DynamicResource StatusDanger}" FontSize="14"/>
+                                    <TextBlock Text="Recently Deleted Clients (30-Day Trash)" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextPrimary}"/>
+                                    <Border Background="#FEE2E2" CornerRadius="10" Padding="8,2">
+                                        <TextBlock Text="{Binding DeletedClients.Count, StringFormat='{}{0} deleted'}" Foreground="{DynamicResource StatusDanger}" FontSize="11" FontWeight="Bold"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="Items are permanently purged after 30 days" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Expander.Header>
+                        
+                        <Border Margin="0,10,0,0" Background="Transparent" CornerRadius="8">
+                            <DataGrid ItemsSource="{Binding DeletedClients}" 
+                                      AutoGenerateColumns="False" 
+                                      IsReadOnly="True" 
+                                      CanUserSortColumns="True"
+                                      Background="Transparent" BorderThickness="0"
+                                      GridLinesVisibility="None" RowBackground="Transparent">
+                                <DataGrid.Columns>
+                                    <!-- Client Code -->
+                                    <DataGridTemplateColumn Header="Code" Width="110">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="Models:ClientRecord">
+                                                <TextBlock Text="{Binding ClientCode}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="15,0" FontSize="11" Opacity="0.8"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Client Name -->
+                                    <DataGridTemplateColumn Header="Client" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="Models:ClientRecord">
+                                                <StackPanel Orientation="Horizontal" Spacing="12" Margin="10,0" Opacity="0.85">
+                                                    <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource HoverBg}" BorderBrush="{DynamicResource IconActionBorder}" BorderThickness="1">
+                                                        <TextBlock Text="{Binding Initial}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimary}" FontSize="11" FontWeight="Bold"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold" FontSize="12"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Contact -->
+                                    <DataGridTemplateColumn Header="Contact" Width="240">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="Models:ClientRecord">
+                                                <StackPanel VerticalAlignment="Center" Spacing="2" Margin="10,0" Opacity="0.8">
+                                                    <TextBlock Text="{Binding Email}" Foreground="{DynamicResource TextSecondary}" FontSize="11"/>
+                                                    <TextBlock Text="{Binding Phone}" Foreground="{DynamicResource TextMuted}" FontSize="10"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Branch -->
+                                    <DataGridTemplateColumn Header="Branch" Width="130">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="Models:ClientRecord">
+                                                <TextBlock Text="{Binding Branch}" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="10,0" Opacity="0.8"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Retention Countdown -->
+                                    <DataGridTemplateColumn Header="Retention" Width="160">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="Models:ClientRecord">
+                                                <Border Background="#FEF3C7" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <i:Icon Value="fa-solid fa-clock" Foreground="#92400E" FontSize="11"/>
+                                                        <TextBlock Text="{Binding RemainingDays, StringFormat='{}{0} days left'}" Foreground="#92400E" FontSize="11" FontWeight="Bold"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Action Column -->
+                                    <DataGridTemplateColumn Header="Action" Width="180">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="Models:ClientRecord">
+                                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="10,0">
+                                                    <Button Classes="action-btn" Command="{Binding $parent[UserControl].DataContext.RestoreClientCommand}" CommandParameter="{Binding}" ToolTip.Tip="Restore Client">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                                            <i:Icon Value="fa-solid fa-rotate-left" Foreground="{DynamicResource AccentPrimary}" FontSize="12"/>
+                                                            <TextBlock Text="Restore" Foreground="{DynamicResource AccentPrimary}" FontSize="11" FontWeight="SemiBold"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Classes="action-btn" Command="{Binding $parent[UserControl].DataContext.PermanentlyDeleteClientCommand}" CommandParameter="{Binding}" ToolTip.Tip="Delete Permanently">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                                            <i:Icon Value="fa-solid fa-trash-can" Foreground="{DynamicResource StatusDanger}" FontSize="12"/>
+                                                            <TextBlock Text="Purge" Foreground="{DynamicResource StatusDanger}" FontSize="11" FontWeight="SemiBold"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+                    </Expander>
+                </Border>
         </Grid>
 
         <!-- Instruction Guide Popup (Overlay) -->
@@ -514,7 +623,7 @@
 
 
         <!-- Global Delete Confirmation Dialog -->
-        <Border ZIndex="1000" IsVisible="{Binding IsDeleteConfirmVisible}" Classes="premium-modal-overlay">
+        <Border ZIndex="5000" IsVisible="{Binding IsDeleteConfirmVisible}" Classes="premium-modal-overlay">
             <Border Classes="premium-modal-content" HorizontalAlignment="Center" VerticalAlignment="Center" Width="480">
                 <StackPanel Spacing="28">
                     <Grid ColumnDefinitions="*, Auto">
@@ -532,6 +641,53 @@
                     <Grid ColumnDefinitions="*, 12, *" Margin="0,10,0,0">
                         <Button Grid.Column="0" Content="Cancel" Command="{Binding CancelDeleteCommand}" Classes="btn-secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
                         <Button Grid.Column="2" Content="Delete" Command="{Binding ConfirmDeleteCommand}" Classes="btn-delete" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Border>
+        <!-- Restore Client Confirmation Modal Overlay -->
+        <Border ZIndex="5000" IsVisible="{Binding IsRestoreConfirmVisible}" Classes="premium-modal-overlay">
+            <Border Classes="premium-modal-content" HorizontalAlignment="Center" VerticalAlignment="Center" Width="480">
+                <StackPanel Spacing="28">
+                    <Grid ColumnDefinitions="*, Auto">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                             <Border Width="48" Height="48" CornerRadius="24" Background="{DynamicResource HoverBg}">
+                                <i:Icon Value="fa-solid fa-rotate-left" Foreground="{DynamicResource AccentPrimary}" FontSize="22"/>
+                            </Border>
+                            <TextBlock Text="Restore Client?" Foreground="{DynamicResource TextHeading}" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="footer-link" Command="{Binding CancelRestoreClientCommand}" VerticalAlignment="Top" Margin="0,-10,-10,0">
+                            <i:Icon Value="fa-solid fa-xmark" Foreground="{DynamicResource TextSecondary}" FontSize="20"/>
+                        </Button>
+                    </Grid>
+                    <TextBlock Text="{Binding RestoreConfirmMessage}" Foreground="{DynamicResource TextSecondary}" FontSize="16" LineHeight="26" TextWrapping="Wrap"/>
+                    <Grid ColumnDefinitions="*, 12, *" Margin="0,10,0,0">
+                        <Button Grid.Column="0" Content="Cancel" Command="{Binding CancelRestoreClientCommand}" Classes="btn-secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                        <Button Grid.Column="2" Content="Restore" Command="{Binding ConfirmRestoreClientCommand}" Classes="btn-primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- Permanently Delete Client Confirmation Modal Overlay -->
+        <Border ZIndex="5000" IsVisible="{Binding IsPurgeConfirmVisible}" Classes="premium-modal-overlay">
+            <Border Classes="premium-modal-content" HorizontalAlignment="Center" VerticalAlignment="Center" Width="480">
+                <StackPanel Spacing="28">
+                    <Grid ColumnDefinitions="*, Auto">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                             <Border Width="48" Height="48" CornerRadius="24" Background="{DynamicResource HoverBg}">
+                                <i:Icon Value="fa-solid fa-triangle-exclamation" Foreground="{DynamicResource StatusDanger}" FontSize="22"/>
+                            </Border>
+                            <TextBlock Text="Permanently Delete Client?" Foreground="{DynamicResource TextHeading}" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="footer-link" Command="{Binding CancelPurgeClientCommand}" VerticalAlignment="Top" Margin="0,-10,-10,0">
+                            <i:Icon Value="fa-solid fa-xmark" Foreground="{DynamicResource TextSecondary}" FontSize="20"/>
+                        </Button>
+                    </Grid>
+                    <TextBlock Text="{Binding PurgeConfirmMessage}" Foreground="{DynamicResource TextSecondary}" FontSize="16" LineHeight="26" TextWrapping="Wrap"/>
+                    <Grid ColumnDefinitions="*, 12, *" Margin="0,10,0,0">
+                        <Button Grid.Column="0" Content="Cancel" Command="{Binding CancelPurgeClientCommand}" Classes="btn-secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                        <Button Grid.Column="2" Content="Purge Permanently" Command="{Binding ConfirmPurgeClientCommand}" Classes="btn-delete" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
                     </Grid>
                 </StackPanel>
             </Border>

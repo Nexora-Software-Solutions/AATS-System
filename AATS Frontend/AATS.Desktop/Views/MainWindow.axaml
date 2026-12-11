@@ -5,7 +5,7 @@
         x:Class="AATS.Desktop.Views.MainWindow"
         x:DataType="vm:MainShellViewModel"
         Title="AATS Management System"
-        WindowState="Maximized"
+        WindowState="Maximized" MinWidth="1366" MinHeight="768"
         Background="{DynamicResource SidebarBg}">
     
     <Window.DataTemplates>

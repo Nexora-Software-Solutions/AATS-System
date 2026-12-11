@@ -1,8 +1,0 @@
-Unhandled exception. Avalonia.Markup.Xaml.XamlLoadException: No precompiled XAML found for AATS.Desktop.App, make sure to specify x:Class and include your XAML file as AvaloniaResource
-   at Avalonia.Markup.Xaml.AvaloniaXamlLoader.Load(Object obj)
-   at AATS.Desktop.App.Initialize() in D:\Nexora\AATS\Windows\AATS\AATS.Desktop\App.axaml.cs:line 16
-   at Avalonia.AppBuilder.SetupUnsafe()
-   at Avalonia.AppBuilder.Setup()
-   at Avalonia.AppBuilder.SetupWithLifetime(IApplicationLifetime lifetime)
-   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
-   at AATS.Desktop.Program.Main(String[] args) in D:\Nexora\AATS\Windows\AATS\AATS.Desktop\Program.cs:line 12

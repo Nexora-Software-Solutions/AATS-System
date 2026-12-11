@@ -809,5 +809,54 @@ namespace AATS.Desktop.Services
                 return 0;
             }
         }
+
+        public async Task<List<ClientRecord>> GetDeletedClientsAsync()
+        {
+            try
+            {
+                var response = await ApiService.Instance.GetAsync<ApiResponse<PaginatedResult<ClientRecord>>>("/api/v1/clients/deleted");
+                var items = response?.Data?.Items ?? new List<ClientRecord>();
+                foreach (var item in items)
+                {
+                    item.Branch = NormalizeBranchName(item.Branch);
+                }
+                return items;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching deleted clients: {ex.Message}");
+                return new List<ClientRecord>();
+            }
+        }
+
+        public async Task<bool> RestoreClientAsync(string id)
+        {
+            try
+            {
+                await ApiService.Instance.PostAsync($"/api/v1/clients/{id}/restore", new { });
+                _cachedClients = null;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error restoring client {id}: {ex.Message}");
+                return false;
+            }
+        }
+
+        public async Task<bool> PermanentlyDeleteClientAsync(string id)
+        {
+            try
+            {
+                await ApiService.Instance.DeleteAsync($"/api/v1/clients/{id}/permanent");
+                _cachedClients = null;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error permanently deleting client {id}: {ex.Message}");
+                return false;
+            }
+        }
     }
 }

@@ -237,16 +237,25 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
             if (matched != null)
             {
                 SelectedClient = matched;
+                OnClientSelected(matched);
             }
         }
 
         public override void SelectClientCode(ClientRecord client)
         {
+            if (client == null) return;
             _isSelectingClient = true;
-            ClientId = client.ClientCode ?? string.Empty;
-            SelectedClient = client;
-            _isSelectingClient = false;
-            IsClientCodeDropdownOpen = false;
+            try
+            {
+                ClientId = client.ClientCode ?? string.Empty;
+                SelectedClient = client;
+                IsClientCodeDropdownOpen = false;
+                OnClientSelected(client);
+            }
+            finally
+            {
+                _isSelectingClient = false;
+            }
         }
 
         [RelayCommand]
@@ -278,27 +287,43 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
                     }
                 }
 
-                // Upload new local files to R2; keep existing R2 URLs as-is
-                var allUploaded = GetAllCollections().SelectMany(c => c).ToList();
-                var localFiles = allUploaded.Where(f => !f.StartsWith("http", StringComparison.OrdinalIgnoreCase)).ToList();
-                var existingUrls = allUploaded.Where(f => f.StartsWith("http", StringComparison.OrdinalIgnoreCase)).ToList();
+                var categoryLists = new System.Collections.Generic.List<(string Category, ObservableCollection<string> Files)>
+                {
+                    ("BR", BRAttachments),
+                    ("Form 01", Form01Attachments),
+                    ("Article of Association", ArticleOfAssociationAttachments),
+                    ("Previous Accounts", PreviousAccountsAttachments),
+                    ("Bank Confirmation", BankConfirmationAttachments),
+                    ("Bank Statement", BankStatementAttachments),
+                    ("Asset Details", AssetDetailsAttachments),
+                    ("Liability Details", LiabilityDetailsAttachments),
+                    ("Expense Details", ExpenseDetailsAttachments)
+                };
 
                 var uploadedDocs = new System.Collections.Generic.List<SourceDocument>();
+                var tempId = _originalRecord?.ID ?? Guid.NewGuid().ToString();
 
-                // Keep existing URL-based docs
-                foreach (var url in existingUrls)
+                foreach (var (cat, files) in categoryLists)
                 {
-                    uploadedDocs.Add(new SourceDocument { FileName = System.IO.Path.GetFileName(new Uri(url).LocalPath), Url = url, Description = "Uploaded document" });
-                }
+                    var localFiles = files.Where(f => !string.IsNullOrWhiteSpace(f) && System.IO.File.Exists(f)).ToList();
+                    var existingUrls = files.Where(f => !string.IsNullOrWhiteSpace(f) && !System.IO.File.Exists(f)).ToList();
 
-                // Upload new local files
-                if (localFiles.Count > 0)
-                {
-                    var tempId = _originalRecord?.ID ?? Guid.NewGuid().ToString();
-                    var uploaded = await ApiService.Instance.UploadDocumentsAsync(localFiles, "ManagementAccount", tempId);
-                    foreach (var u in uploaded)
+                    // Keep existing URL-based docs
+                    foreach (var url in existingUrls)
                     {
-                        uploadedDocs.Add(new SourceDocument { FileName = u.FileName, Url = u.Url, Description = "Uploaded document" });
+                        string fileName = System.IO.Path.GetFileName(url);
+                        if (string.IsNullOrWhiteSpace(fileName)) fileName = "document";
+                        uploadedDocs.Add(new SourceDocument { FileName = fileName, Url = url, Description = cat, AttachmentCategory = cat });
+                    }
+
+                    // Upload new local files
+                    if (localFiles.Count > 0)
+                    {
+                        var uploaded = await ApiService.Instance.UploadDocumentsAsync(localFiles, "ManagementAccount", tempId);
+                        foreach (var u in uploaded)
+                        {
+                            uploadedDocs.Add(new SourceDocument { FileName = u.FileName, Url = u.Url, Description = cat, AttachmentCategory = cat });
+                        }
                     }
                 }
 
@@ -456,7 +481,7 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ClientLogo) { UseShellExecute = true });
+                    ApiService.OpenDocument(ClientLogo);
                 }
                 catch (Exception ex)
                 {
@@ -504,7 +529,7 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+                    ApiService.OpenDocument(path);
                 }
                 catch (Exception ex)
                 {

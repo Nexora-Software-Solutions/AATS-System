@@ -95,8 +95,17 @@ namespace AATS.Desktop.ViewModels
         public string ID => Record?.Code ?? Record?.ID ?? "N/A";
         public string Code => Record?.Code ?? "N/A";
         public string IDDisplay => Record?.Code ?? Record?.ID ?? "N/A";
-        public string Date => Record?.Date.ToString("yyyy-MM-dd") ?? "N/A";
-        public string DateDisplay => Record?.Date.ToString("dd/MM/yyyy") ?? "N/A";
+        public string Date => (Record != null && Record.Date.Year > 1) 
+            ? Record.Date.ToString("yyyy-MM-dd") 
+            : ((Record != null && Record.CreatedAt.Year > 1) 
+                ? Record.CreatedAt.ToString("yyyy-MM-dd") 
+                : DateTime.UtcNow.ToString("yyyy-MM-dd"));
+
+        public string DateDisplay => (Record != null && Record.Date.Year > 1) 
+            ? Record.Date.ToString("dd/MM/yyyy") 
+            : ((Record != null && Record.CreatedAt.Year > 1) 
+                ? Record.CreatedAt.ToString("dd/MM/yyyy") 
+                : DateTime.UtcNow.ToString("dd/MM/yyyy"));
         public string BranchDisplay => Record?.Branch ?? "N/A";
         public string StatusDisplay => Record?.PaymentStatus ?? "N/A";
         public string AssignmentDisplay => Record?.Assignment ?? "N/A";
@@ -108,6 +117,49 @@ namespace AATS.Desktop.ViewModels
         public string ClientCategoryColor => Record?.ClientCategoryColor ?? "Transparent";
         public bool HasClientCategory => Record?.HasClientCategory ?? false;
         public ObservableCollection<SourceDocument> SourceDocuments => new(Record?.SourceDocuments ?? new List<SourceDocument>());
+
+        public static bool MatchesDocumentCategory(SourceDocument? d, string tab)
+        {
+            if (d == null) return false;
+            var desc = (d.Description ?? string.Empty).Trim();
+            var cat = (d.AttachmentCategory ?? string.Empty).Trim();
+
+            if (string.Equals(tab, "BR", StringComparison.OrdinalIgnoreCase))
+            {
+                return desc.Equals("BR", StringComparison.OrdinalIgnoreCase)
+                    || desc.Equals("BR Document", StringComparison.OrdinalIgnoreCase)
+                    || cat.Equals("BR", StringComparison.OrdinalIgnoreCase)
+                    || ((string.IsNullOrEmpty(desc) || desc.Equals("Uploaded document", StringComparison.OrdinalIgnoreCase)) && (string.IsNullOrEmpty(cat) || cat.Equals("BR", StringComparison.OrdinalIgnoreCase)));
+            }
+            if (string.Equals(tab, "Form 01", StringComparison.OrdinalIgnoreCase) || string.Equals(tab, "Form01", StringComparison.OrdinalIgnoreCase))
+            {
+                return desc.Equals("Form 01", StringComparison.OrdinalIgnoreCase)
+                    || desc.Equals("Form01", StringComparison.OrdinalIgnoreCase)
+                    || desc.Equals("Form 01 Document", StringComparison.OrdinalIgnoreCase)
+                    || cat.Equals("Form 01", StringComparison.OrdinalIgnoreCase)
+                    || cat.Equals("Form01", StringComparison.OrdinalIgnoreCase);
+            }
+            if (string.Equals(tab, "Article of Association", StringComparison.OrdinalIgnoreCase) || string.Equals(tab, "Articles of Association", StringComparison.OrdinalIgnoreCase))
+            {
+                return desc.IndexOf("Article", StringComparison.OrdinalIgnoreCase) >= 0
+                    || cat.IndexOf("Article", StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+            if (string.Equals(tab, "TIN", StringComparison.OrdinalIgnoreCase))
+            {
+                return desc.Equals("TIN", StringComparison.OrdinalIgnoreCase)
+                    || desc.Equals("TIN Document", StringComparison.OrdinalIgnoreCase)
+                    || cat.Equals("TIN", StringComparison.OrdinalIgnoreCase);
+            }
+            if (string.Equals(tab, "NIC", StringComparison.OrdinalIgnoreCase))
+            {
+                return desc.Equals("NIC", StringComparison.OrdinalIgnoreCase)
+                    || desc.Equals("NIC Document", StringComparison.OrdinalIgnoreCase)
+                    || cat.Equals("NIC", StringComparison.OrdinalIgnoreCase);
+            }
+
+            return desc.Equals(tab, StringComparison.OrdinalIgnoreCase)
+                || cat.Equals(tab, StringComparison.OrdinalIgnoreCase);
+        }
 
         // Partial payment helper properties
         public decimal PartiallyPaidAmount => Record?.PartialAmount ?? 0.00m;
@@ -329,28 +381,34 @@ namespace AATS.Desktop.ViewModels
         /// If it is a local path, it opens the file directly with the default application.
         /// </summary>
         [RelayCommand]
+        public void PreviewSourceDocument(SourceDocument doc)
+        {
+            if (doc == null) return;
+            var target = !string.IsNullOrWhiteSpace(doc.Url) ? doc.Url : doc.FileName;
+            ApiService.OpenDocument(target);
+        }
+
+        [RelayCommand]
         public async System.Threading.Tasks.Task DownloadSourceDocument(SourceDocument doc)
         {
             if (doc == null) return;
 
-            var target = doc.Url ?? doc.FileName;
+            var target = !string.IsNullOrWhiteSpace(doc.Url) ? doc.Url : doc.FileName;
             if (string.IsNullOrWhiteSpace(target)) return;
 
             try
             {
-                if (target.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                if (target.StartsWith("http", StringComparison.OrdinalIgnoreCase) || target.StartsWith("/"))
                 {
-                    // Remote file — download through ApiService
-                    var fileName = doc.FileName ?? System.IO.Path.GetFileName(new Uri(target).LocalPath);
+                    var fullUrl = ApiService.GetFullDocumentUrl(target);
+                    var fileName = doc.FileName ?? System.IO.Path.GetFileName(new Uri(fullUrl).LocalPath);
                     if (string.IsNullOrWhiteSpace(fileName)) fileName = "download";
-                    await ApiService.Instance.DownloadDocumentAsync(target, fileName);
+                    await ApiService.Instance.DownloadDocumentAsync(fullUrl, fileName);
                     NotificationService.Instance.AddNotification("Downloaded", $"'{fileName}' saved to Downloads.");
                 }
-                else if (System.IO.File.Exists(target))
+                else
                 {
-                    // Local file — open directly
-                    System.Diagnostics.Process.Start(
-                        new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true });
+                    ApiService.OpenDocument(target);
                 }
             }
             catch (Exception ex)

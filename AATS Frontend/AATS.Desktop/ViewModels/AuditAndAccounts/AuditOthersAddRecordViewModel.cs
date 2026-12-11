@@ -115,6 +115,20 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
             set { if (value) PaymentStatus = "Partial"; OnPropertyChanged(nameof(IsStatusPaid)); OnPropertyChanged(nameof(IsStatusUnpaid)); OnPropertyChanged(nameof(IsStatusPartial)); }
         }
 
+        // Cheque Details
+        [ObservableProperty] private string _chequeBank = string.Empty;
+        [ObservableProperty] private string _chequeNumber = string.Empty;
+        [ObservableProperty] private DateTime? _chequeDate = DateTime.Now;
+        [ObservableProperty] private decimal? _chequeAmount = 0.00m;
+        [ObservableProperty] private string _chequeStatus = "Pending";
+
+        public System.Collections.ObjectModel.ObservableCollection<string> ChequeStatusOptions { get; } = new()
+        {
+            "Pending", "Cleared", "Bounced"
+        };
+
+        public new System.Collections.Generic.List<string> Banks => AATS.Desktop.Helpers.BankHelper.GetBanks();
+
         private readonly AuditRecord? _originalRecord;
 
         [ObservableProperty] private bool _isGuideVisible = false;
@@ -145,6 +159,11 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
             SubTotal = record.SubTotal;
             Discount = record.Discount;
             PartialAmount = record.PartialAmount;
+            ChequeBank = record.ChequeBank ?? string.Empty;
+            ChequeNumber = record.ChequeNumber ?? string.Empty;
+            ChequeDate = record.ChequeDate ?? DateTime.Now;
+            ChequeAmount = record.ChequeAmount ?? 0.00m;
+            ChequeStatus = record.ChequeStatus ?? "Pending";
         }
 
         [RelayCommand]
@@ -197,17 +216,35 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
         partial void OnClientIdChanged(string value)
         {
             FilterClientCodes(value);
+            var match = SharedClientsList?.FirstOrDefault(c => string.Equals(c.ClientCode, value, StringComparison.OrdinalIgnoreCase));
+            if (match != null)
+            {
+                OnClientSelected(match);
+            }
         }
 
-        public override void SelectClientCode(ClientRecord client)
+        protected override void OnClientSelected(ClientRecord client)
         {
-        _isSelectingClient = true;
+            if (client == null) return;
             ClientId = client.ClientCode ?? string.Empty;
             _clientGuid = Guid.TryParse(client.Id, out var guid) ? guid : null;
             _branchGuid = client.BranchId;
             ClientName = client.Name ?? string.Empty;
-            _isSelectingClient = false;
-        IsClientCodeDropdownOpen = false;
+            IsClientCodeDropdownOpen = false;
+        }
+
+        public override void SelectClientCode(ClientRecord client)
+        {
+            if (client == null) return;
+            _isSelectingClient = true;
+            try
+            {
+                OnClientSelected(client);
+            }
+            finally
+            {
+                _isSelectingClient = false;
+            }
         }
 
         [RelayCommand]
@@ -218,6 +255,7 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
             {
                 HasFormError = false;
                 
+                var currentUser = MainViewModel.Instance?.CurrentUser;
                 if (_originalRecord != null)
                 {
                     _originalRecord.ClientCode = ClientId;
@@ -233,6 +271,11 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
                     _originalRecord.Discount = Discount;
                     _originalRecord.TotalPayment = TotalPayment;
                     _originalRecord.PartialAmount = (PaymentStatus == "Paid") ? (SubTotal - Discount) : (PaymentStatus == "Partial" ? PartialAmount : 0);
+                    _originalRecord.ChequeBank = IsOptionCheque ? ChequeBank : null;
+                    _originalRecord.ChequeNumber = IsOptionCheque ? ChequeNumber : null;
+                    _originalRecord.ChequeDate = IsOptionCheque ? ChequeDate : null;
+                    _originalRecord.ChequeAmount = IsOptionCheque ? ChequeAmount : null;
+                    _originalRecord.ChequeStatus = IsOptionCheque ? ChequeStatus : null;
                     
                     await DataService.Instance.UpdateAuditRecordAsync("Audit Others", _originalRecord);
                 }
@@ -252,7 +295,15 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
                         SubTotal = SubTotal,
                         Discount = Discount,
                         TotalPayment = TotalPayment,
-                        PartialAmount = (PaymentStatus == "Paid") ? (SubTotal - Discount) : (PaymentStatus == "Partial" ? PartialAmount : 0)
+                        PartialAmount = (PaymentStatus == "Paid") ? (SubTotal - Discount) : (PaymentStatus == "Partial" ? PartialAmount : 0),
+                        ChequeBank = IsOptionCheque ? ChequeBank : null,
+                        ChequeNumber = IsOptionCheque ? ChequeNumber : null,
+                        ChequeDate = IsOptionCheque ? ChequeDate : null,
+                        ChequeAmount = IsOptionCheque ? ChequeAmount : null,
+                        ChequeStatus = IsOptionCheque ? ChequeStatus : null,
+                        CreatedBy = Guid.TryParse(currentUser?.Id, out var g) ? g : null,
+                        CreatedByName = currentUser?.Username ?? "Admin",
+                        SourceDocuments = SelectedClient?.GetAllClientDocuments() ?? new()
                     };
                     
                     await DataService.Instance.AddAuditRecordAsync("Audit Others", newRecord);

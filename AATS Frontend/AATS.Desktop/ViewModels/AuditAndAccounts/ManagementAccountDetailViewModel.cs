@@ -30,12 +30,18 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
 
         public void UpdateFilteredAttachments()
         {
-            var filtered = SourceDocuments.Where(d => d.FileType == SelectedAttachmentTab).ToList();
+            var filtered = SourceDocuments.Where(d => MatchesDocumentCategory(d, SelectedAttachmentTab)).ToList();
             FilteredAttachments.Clear();
             foreach (var doc in filtered)
             {
                 FilteredAttachments.Add(doc);
             }
+        }
+
+        protected override void OnRecordLoaded(AuditRecord? value)
+        {
+            base.OnRecordLoaded(value);
+            UpdateFilteredAttachments();
         }
 
         protected override void InitializeSteps()

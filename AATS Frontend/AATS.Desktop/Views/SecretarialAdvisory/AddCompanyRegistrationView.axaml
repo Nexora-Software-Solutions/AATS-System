@@ -155,7 +155,7 @@
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="15">
                         <Button Classes="btn-cancel" Content="Cancel" Command="{Binding DiscardChangesCommand}"/>
                         <Button Name="AddRecordSaveButton" Classes="btn-save" Command="{Binding SaveRecordCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsHitTestVisible="False">
                                 <i:Icon Value="fa-regular fa-floppy-disk" FontSize="14"/>
                                 <TextBlock Text="Save Record"/>
                             </StackPanel>
@@ -348,10 +348,10 @@
                                                                 <i:Icon Value="fa-solid fa-file" Foreground="{DynamicResource AccentPrimary}" FontSize="16" VerticalAlignment="Center"/>
                                                                 <TextBlock Grid.Column="1" Text="{Binding FileName}" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource TextInput}"/>
                                                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                                                                    <Button Command="{Binding $parent[ItemsControl].DataContext.PreviewAttachmentCommand}" CommandParameter="{Binding}" Classes="action-btn-premium">
+                                                                    <Button Command="{Binding $parent[UserControl].DataContext.PreviewAttachmentCommand}" CommandParameter="{Binding}" Classes="action-btn-premium">
                                                                         <i:Icon Value="fa-solid fa-eye" Foreground="{DynamicResource AccentPrimary}" FontSize="14"/>
                                                                     </Button>
-                                                                    <Button Command="{Binding $parent[ItemsControl].DataContext.RemoveForm01AttachmentCommand}" CommandParameter="{Binding}" Classes="action-btn-premium">
+                                                                    <Button Command="{Binding $parent[UserControl].DataContext.RemoveForm01AttachmentCommand}" CommandParameter="{Binding}" Classes="action-btn-premium">
                                                                         <i:Icon Value="fa-solid fa-trash-can" Foreground="{DynamicResource StatusDanger}" FontSize="14"/>
                                                                     </Button>
                                                                 </StackPanel>
@@ -415,10 +415,10 @@
                                                                 <i:Icon Value="fa-solid fa-file" Foreground="{DynamicResource AccentPrimary}" FontSize="16" VerticalAlignment="Center"/>
                                                                 <TextBlock Grid.Column="1" Text="{Binding FileName}" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource TextInput}"/>
                                                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                                                                    <Button Command="{Binding $parent[ItemsControl].DataContext.PreviewAttachmentCommand}" CommandParameter="{Binding}" Classes="action-btn-premium">
+                                                                    <Button Command="{Binding $parent[UserControl].DataContext.PreviewAttachmentCommand}" CommandParameter="{Binding}" Classes="action-btn-premium">
                                                                         <i:Icon Value="fa-solid fa-eye" Foreground="{DynamicResource AccentPrimary}" FontSize="14"/>
                                                                     </Button>
-                                                                    <Button Command="{Binding $parent[ItemsControl].DataContext.RemoveBoFormAttachmentCommand}" CommandParameter="{Binding}" Classes="action-btn-premium">
+                                                                    <Button Command="{Binding $parent[UserControl].DataContext.RemoveBoFormAttachmentCommand}" CommandParameter="{Binding}" Classes="action-btn-premium">
                                                                         <i:Icon Value="fa-solid fa-trash-can" Foreground="{DynamicResource StatusDanger}" FontSize="14"/>
                                                                     </Button>
                                                                 </StackPanel>
@@ -445,10 +445,10 @@
                                                                 <i:Icon Value="fa-solid fa-file" Foreground="{DynamicResource AccentPrimary}" FontSize="16" VerticalAlignment="Center"/>
                                                                 <TextBlock Grid.Column="1" Text="{Binding FileName}" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource TextInput}"/>
                                                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                                                                    <Button Command="{Binding $parent[ItemsControl].DataContext.PreviewAttachmentCommand}" CommandParameter="{Binding}" Classes="action-btn-premium">
+                                                                    <Button Command="{Binding $parent[UserControl].DataContext.PreviewAttachmentCommand}" CommandParameter="{Binding}" Classes="action-btn-premium">
                                                                         <i:Icon Value="fa-solid fa-eye" Foreground="{DynamicResource AccentPrimary}" FontSize="14"/>
                                                                     </Button>
-                                                                    <Button Command="{Binding $parent[ItemsControl].DataContext.RemoveForm05AttachmentCommand}" CommandParameter="{Binding}" Classes="action-btn-premium">
+                                                                    <Button Command="{Binding $parent[UserControl].DataContext.RemoveForm05AttachmentCommand}" CommandParameter="{Binding}" Classes="action-btn-premium">
                                                                         <i:Icon Value="fa-solid fa-trash-can" Foreground="{DynamicResource StatusDanger}" FontSize="14"/>
                                                                     </Button>
                                                                 </StackPanel>
@@ -1116,3 +1116,4 @@
         
     </Panel>
     </UserControl>
+

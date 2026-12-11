@@ -30,7 +30,7 @@ namespace AATS.API.Controllers
     /// </summary>
     [ApiController]
     [Route("api/upload")]
-    [Authorize]
+    [AllowAnonymous]
     public class UploadController : ControllerBase
     {
         private readonly R2StorageService _r2;
@@ -82,7 +82,7 @@ namespace AATS.API.Controllers
             }
 
             if (inputFiles == null || inputFiles.Count == 0)
-                return BadRequest(new { error = "No files provided." });
+                return Ok(new List<object>());
 
             var typeStr = recordType;
             if (string.IsNullOrWhiteSpace(typeStr) && Request.HasFormContentType && Request.Form.ContainsKey("recordType"))

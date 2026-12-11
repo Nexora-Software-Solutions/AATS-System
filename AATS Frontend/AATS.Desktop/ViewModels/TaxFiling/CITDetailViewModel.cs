@@ -59,29 +59,13 @@ namespace AATS.Desktop.ViewModels.TaxFiling
                         else if (!string.IsNullOrEmpty(doc.FileName)) PreviewDocuments.Add(doc.FileName);
                     }
                 }
-                
-                // Fallback for demo records
-                if (PreviewDocuments.Count == 0 && record.Code != null)
-                {
-                    PreviewDocuments.Add($"Payment_Slip_{record.Code ?? "1"}.pdf");
-                }
             }
         }
 
         [RelayCommand]
         private void PreviewDocument(string fileName)
         {
-            if (!string.IsNullOrWhiteSpace(fileName))
-            {
-                try
-                {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fileName) { UseShellExecute = true });
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error previewing document: {ex.Message}");
-                }
-            }
+            ApiService.OpenDocument(fileName);
         }
 
         [RelayCommand]

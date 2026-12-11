@@ -156,8 +156,6 @@ public partial class AddCompanyRegistrationViewModel : ViewModelBase
     [ObservableProperty] private bool _isRemoveConfirmVisible = false;
     [ObservableProperty] private string _removeConfirmTitle = string.Empty;
     [ObservableProperty] private string _removeConfirmMessage = string.Empty;
-    private string? _pendingFileToRemove;
-    private CompanyCharacter? _pendingCharacterNicRemove;
     [ObservableProperty] private string _confirmSaveTitle = "Save Record?";
     [ObservableProperty] private string _confirmSaveMessage = "Are you sure you want to save these changes?";
 
@@ -383,7 +381,7 @@ public partial class AddCompanyRegistrationViewModel : ViewModelBase
             try
             {
                 var url = c.NicFileName!.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? new Uri(c.NicFileName).LocalPath : c.NicFileName;
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+                ApiService.OpenDocument(url);
             }
             catch (Exception ex)
             {
@@ -417,6 +415,30 @@ public partial class AddCompanyRegistrationViewModel : ViewModelBase
     }
     
     [RelayCommand]
+    private void PreviewAttachment(SourceDocument doc)
+    {
+        if (doc != null)
+        {
+            var target = !string.IsNullOrWhiteSpace(doc.Url) ? doc.Url : doc.FileName;
+            if (!string.IsNullOrWhiteSpace(target))
+            {
+                try
+                {
+                    string fullUrl = ApiService.GetFullDocumentUrl(target);
+                    ApiService.OpenDocument(fullUrl);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error previewing document: {ex.Message}");
+                }
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void RemoveForm01Attachment(SourceDocument doc) => ShowRemoveForm01AttachmentConfirm(doc);
+
+    [RelayCommand]
     private void ShowRemoveForm01AttachmentConfirm(SourceDocument doc)
     {
         if (doc == null) return;
@@ -438,6 +460,9 @@ public partial class AddCompanyRegistrationViewModel : ViewModelBase
             }
         }
     }
+
+    [RelayCommand]
+    private void RemoveBoFormAttachment(SourceDocument doc) => ShowRemoveBoFormAttachmentConfirm(doc);
     
     [RelayCommand]
     private void ShowRemoveBoFormAttachmentConfirm(SourceDocument doc)
@@ -461,6 +486,9 @@ public partial class AddCompanyRegistrationViewModel : ViewModelBase
             }
         }
     }
+
+    [RelayCommand]
+    private void RemoveForm05Attachment(SourceDocument doc) => ShowRemoveForm05AttachmentConfirm(doc);
     
     [RelayCommand]
     private void ShowRemoveForm05AttachmentConfirm(SourceDocument doc)
@@ -486,12 +514,12 @@ public partial class AddCompanyRegistrationViewModel : ViewModelBase
     [RelayCommand]
     private void PreviewBoPersonNic()
     {
-        if (HasBoResponsiblePersonNicFile)
+        if (HasBoResponsiblePersonNicFile && !string.IsNullOrWhiteSpace(BoResponsiblePersonNicFileName))
         {
             try
             {
-                var url = BoResponsiblePersonNicFileName!.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? new Uri(BoResponsiblePersonNicFileName).LocalPath : BoResponsiblePersonNicFileName;
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+                var fullUrl = ApiService.GetFullDocumentUrl(BoResponsiblePersonNicFileName);
+                ApiService.OpenDocument(fullUrl);
             }
             catch (Exception ex)
             {
@@ -499,6 +527,9 @@ public partial class AddCompanyRegistrationViewModel : ViewModelBase
             }
         }
     }
+
+    [RelayCommand]
+    private void RemoveBoPersonNic() => ShowRemoveBoPersonNicConfirm();
 
     [RelayCommand]
     private void ShowRemoveBoPersonNicConfirm()
@@ -533,6 +564,47 @@ public partial class AddCompanyRegistrationViewModel : ViewModelBase
         {
             var tempId = _originalRecord?.ID ?? Guid.NewGuid().ToString();
             
+            // Upload character NIC files to Cloudflare R2
+            foreach (var d in Directors)
+            {
+                if (!string.IsNullOrEmpty(d.NicFileName) && System.IO.File.Exists(d.NicFileName))
+                {
+                    var uploaded = await ApiService.Instance.UploadDocumentsAsync(new List<string> { d.NicFileName }, "Company Registration", tempId);
+                    if (uploaded != null && uploaded.Count > 0) d.NicFileName = uploaded[0].Url;
+                }
+            }
+            foreach (var s in Secretaries)
+            {
+                if (!string.IsNullOrEmpty(s.NicFileName) && System.IO.File.Exists(s.NicFileName))
+                {
+                    var uploaded = await ApiService.Instance.UploadDocumentsAsync(new List<string> { s.NicFileName }, "Company Registration", tempId);
+                    if (uploaded != null && uploaded.Count > 0) s.NicFileName = uploaded[0].Url;
+                }
+            }
+            foreach (var sh in Shareholders)
+            {
+                if (!string.IsNullOrEmpty(sh.NicFileName) && System.IO.File.Exists(sh.NicFileName))
+                {
+                    var uploaded = await ApiService.Instance.UploadDocumentsAsync(new List<string> { sh.NicFileName }, "Company Registration", tempId);
+                    if (uploaded != null && uploaded.Count > 0) sh.NicFileName = uploaded[0].Url;
+                }
+            }
+            foreach (var o in Others)
+            {
+                if (!string.IsNullOrEmpty(o.NicFileName) && System.IO.File.Exists(o.NicFileName))
+                {
+                    var uploaded = await ApiService.Instance.UploadDocumentsAsync(new List<string> { o.NicFileName }, "Company Registration", tempId);
+                    if (uploaded != null && uploaded.Count > 0) o.NicFileName = uploaded[0].Url;
+                }
+            }
+
+            // Upload BO Responsible Person NIC file to Cloudflare R2
+            if (!string.IsNullOrEmpty(BoResponsiblePersonNicFileName) && System.IO.File.Exists(BoResponsiblePersonNicFileName))
+            {
+                var uploaded = await ApiService.Instance.UploadDocumentsAsync(new List<string> { BoResponsiblePersonNicFileName }, "Company Registration", tempId);
+                if (uploaded != null && uploaded.Count > 0) BoResponsiblePersonNicFileName = uploaded[0].Url;
+            }
+
             var allCharacters = new List<CompanyOfficer>();
             foreach (var d in Directors) allCharacters.Add(new CompanyOfficer { Name = d.Name ?? "", Position = "Director", NicNumber = d.TIN ?? "" });
             foreach (var s in Secretaries) allCharacters.Add(new CompanyOfficer { Name = s.Name ?? "", Position = "Secretary", NicNumber = s.TIN ?? "" });
@@ -542,8 +614,62 @@ public partial class AddCompanyRegistrationViewModel : ViewModelBase
             var uploadedDocs = new List<SourceDocument>();
             if (!string.IsNullOrEmpty(NicFileName))
             {
-                uploadedDocs.Add(new SourceDocument { FileName = System.IO.Path.GetFileName(NicFileName), Url = NicFileName, Description = "NIC Document" });
+                if (System.IO.File.Exists(NicFileName))
+                {
+                    var uploaded = await ApiService.Instance.UploadDocumentsAsync(new List<string> { NicFileName }, "Company Registration", tempId);
+                    if (uploaded != null && uploaded.Count > 0)
+                    {
+                        NicFileName = uploaded[0].Url;
+                        uploadedDocs.Add(uploaded[0]);
+                    }
+                    else
+                    {
+                        uploadedDocs.Add(new SourceDocument { FileName = System.IO.Path.GetFileName(NicFileName), Url = NicFileName, Description = "NIC Document" });
+                    }
+                }
+                else
+                {
+                    uploadedDocs.Add(new SourceDocument { FileName = System.IO.Path.GetFileName(NicFileName), Url = NicFileName, Description = "NIC Document" });
+                }
             }
+
+            var uploadedForm01 = new List<SourceDocument>();
+            foreach (var doc in Form01Attachments)
+            {
+                if (!string.IsNullOrEmpty(doc.Url) && System.IO.File.Exists(doc.Url))
+                {
+                    var uploaded = await ApiService.Instance.UploadDocumentsAsync(new List<string> { doc.Url }, "Company Registration", tempId);
+                    if (uploaded != null && uploaded.Count > 0) uploadedForm01.Add(uploaded[0]);
+                    else uploadedForm01.Add(doc);
+                }
+                else uploadedForm01.Add(doc);
+            }
+
+            var uploadedBoForm = new List<SourceDocument>();
+            foreach (var doc in BoFormAttachments)
+            {
+                if (!string.IsNullOrEmpty(doc.Url) && System.IO.File.Exists(doc.Url))
+                {
+                    var uploaded = await ApiService.Instance.UploadDocumentsAsync(new List<string> { doc.Url }, "Company Registration", tempId);
+                    if (uploaded != null && uploaded.Count > 0) uploadedBoForm.Add(uploaded[0]);
+                    else uploadedBoForm.Add(doc);
+                }
+                else uploadedBoForm.Add(doc);
+            }
+
+            var uploadedForm05 = new List<SourceDocument>();
+            foreach (var doc in Form05Attachments)
+            {
+                if (!string.IsNullOrEmpty(doc.Url) && System.IO.File.Exists(doc.Url))
+                {
+                    var uploaded = await ApiService.Instance.UploadDocumentsAsync(new List<string> { doc.Url }, "Company Registration", tempId);
+                    if (uploaded != null && uploaded.Count > 0) uploadedForm05.Add(uploaded[0]);
+                    else uploadedForm05.Add(doc);
+                }
+                else uploadedForm05.Add(doc);
+            }
+
+            var allSourceDocs = uploadedDocs.Concat(uploadedForm01).Concat(uploadedBoForm).Concat(uploadedForm05).ToList();
 
             if (_isEdit && _originalRecord != null)
             {
@@ -572,15 +698,19 @@ public partial class AddCompanyRegistrationViewModel : ViewModelBase
                 _originalRecord.ChequeStatus = ChequeStatus;
 
                 _originalRecord.Officers = allCharacters;
-                _originalRecord.SourceDocuments = uploadedDocs;
+                _originalRecord.DirectorsList = Directors.ToList();
+                _originalRecord.ShareholdersList = Shareholders.ToList();
+                _originalRecord.SecretariesList = Secretaries.ToList();
+                _originalRecord.OthersList = Others.ToList();
+                _originalRecord.SourceDocuments = allSourceDocs;
 
                 _originalRecord.BoResponsiblePersonName = SelectedBoResponsiblePerson?.Name;
                 _originalRecord.BoResponsiblePersonNicFileName = BoResponsiblePersonNicFileName;
-                _originalRecord.Form01Attachments = Form01Attachments.ToList();
-                _originalRecord.BoFormAttachments = BoFormAttachments.ToList();
-                _originalRecord.Form05Attachments = Form05Attachments.ToList();
+                _originalRecord.Form01Attachments = uploadedForm01;
+                _originalRecord.BoFormAttachments = uploadedBoForm;
+                _originalRecord.Form05Attachments = uploadedForm05;
 
-                await DataService.Instance.UpdateAuditRecordAsync("Secretarial & Advisory", _originalRecord);
+                await DataService.Instance.UpdateAuditRecordAsync("Company Registration", _originalRecord);
             }
             else
             {
@@ -612,15 +742,19 @@ public partial class AddCompanyRegistrationViewModel : ViewModelBase
                     Process = "PENDING",
                     CurrentStep = 1,
                     Officers = allCharacters,
-                    SourceDocuments = uploadedDocs,
+                    DirectorsList = Directors.ToList(),
+                    ShareholdersList = Shareholders.ToList(),
+                    SecretariesList = Secretaries.ToList(),
+                    OthersList = Others.ToList(),
+                    SourceDocuments = allSourceDocs,
                     BoResponsiblePersonName = SelectedBoResponsiblePerson?.Name,
                     BoResponsiblePersonNicFileName = BoResponsiblePersonNicFileName,
-                    Form01Attachments = Form01Attachments.ToList(),
-                    BoFormAttachments = BoFormAttachments.ToList(),
-                    Form05Attachments = Form05Attachments.ToList()
+                    Form01Attachments = uploadedForm01,
+                    BoFormAttachments = uploadedBoForm,
+                    Form05Attachments = uploadedForm05
                 };
                 
-                await DataService.Instance.AddAuditRecordAsync("Secretarial & Advisory", newRecord);
+                await DataService.Instance.AddAuditRecordAsync("Company Registration", newRecord);
             }
         }
         catch (Exception ex)
@@ -676,78 +810,89 @@ public partial class AddCompanyRegistrationViewModel : ViewModelBase
     protected override void OnClientSelected(ClientRecord client)
     {
         if (client == null) return;
-        ClientId = client.ClientCode ?? string.Empty;
-        ClientName = client.Name ?? string.Empty;
-        Email = client.Email ?? string.Empty;
-        PhoneNo = client.Phone ?? string.Empty;
-        if (Guid.TryParse(client.Id, out var guid)) _clientGuid = guid;
-        _branchGuid = client.BranchId;
-        _branchName = client.Branch;
 
-        // Auto-populate documents uploaded during Client Registration
-        if (client.Form01Attachments != null)
+        try
         {
-            foreach (var doc in client.Form01Attachments)
+            _isSelectingClient = true;
+            ClientId = client.ClientCode ?? string.Empty;
+            ClientName = client.Name ?? string.Empty;
+            Email = client.Email ?? string.Empty;
+            PhoneNo = client.Phone ?? string.Empty;
+            if (Guid.TryParse(client.Id, out var guid)) _clientGuid = guid;
+            _branchGuid = client.BranchId;
+            _branchName = client.Branch;
+
+            // Auto-populate documents uploaded during Client Registration
+            if (client.Form01Attachments != null)
             {
-                if (!Form01Attachments.Any(d => d.Url == doc.Url || d.FileName == doc.FileName))
+                foreach (var doc in client.Form01Attachments)
                 {
-                    Form01Attachments.Add(new SourceDocument
+                    if (doc != null && !Form01Attachments.Any(d => d.Url == doc.Url || d.FileName == doc.FileName))
                     {
-                        FileName = doc.FileName,
-                        Url = doc.Url,
-                        Description = "Inherited from Client Registration (" + doc.FileName + ")"
-                    });
+                        Form01Attachments.Add(new SourceDocument
+                        {
+                            FileName = doc.FileName ?? string.Empty,
+                            Url = doc.Url ?? string.Empty,
+                            Description = "Inherited from Client Registration (" + (doc.FileName ?? "Document") + ")"
+                        });
+                    }
+                }
+            }
+
+            if (client.ArticleOfAssociationAttachments != null)
+            {
+                foreach (var doc in client.ArticleOfAssociationAttachments)
+                {
+                    if (doc != null && !Form01Attachments.Any(d => d.Url == doc.Url || d.FileName == doc.FileName))
+                    {
+                        Form01Attachments.Add(new SourceDocument
+                        {
+                            FileName = doc.FileName ?? string.Empty,
+                            Url = doc.Url ?? string.Empty,
+                            Description = "Inherited Articles of Association (" + (doc.FileName ?? "Document") + ")"
+                        });
+                    }
+                }
+            }
+
+            if (client.BrAttachments != null)
+            {
+                foreach (var doc in client.BrAttachments)
+                {
+                    if (doc != null && !BoFormAttachments.Any(d => d.Url == doc.Url || d.FileName == doc.FileName))
+                    {
+                        BoFormAttachments.Add(new SourceDocument
+                        {
+                            FileName = doc.FileName ?? string.Empty,
+                            Url = doc.Url ?? string.Empty,
+                            Description = "Inherited Business Registration (" + (doc.FileName ?? "Document") + ")"
+                        });
+                    }
+                }
+            }
+
+            if (client.NicAttachments != null && client.NicAttachments.Count > 0 && string.IsNullOrEmpty(NicFileName))
+            {
+                var firstNic = client.NicAttachments.FirstOrDefault(n => n != null);
+                if (firstNic != null)
+                {
+                    NicFileName = firstNic.Url ?? firstNic.FileName ?? string.Empty;
                 }
             }
         }
-
-        if (client.ArticleOfAssociationAttachments != null)
+        catch (Exception ex)
         {
-            foreach (var doc in client.ArticleOfAssociationAttachments)
-            {
-                if (!Form01Attachments.Any(d => d.Url == doc.Url || d.FileName == doc.FileName))
-                {
-                    Form01Attachments.Add(new SourceDocument
-                    {
-                        FileName = doc.FileName,
-                        Url = doc.Url,
-                        Description = "Inherited Articles of Association (" + doc.FileName + ")"
-                    });
-                }
-            }
+            Console.WriteLine($"[ERROR] Error in OnClientSelected: {ex.Message}");
         }
-
-        if (client.BrAttachments != null)
+        finally
         {
-            foreach (var doc in client.BrAttachments)
-            {
-                if (!BoFormAttachments.Any(d => d.Url == doc.Url || d.FileName == doc.FileName))
-                {
-                    BoFormAttachments.Add(new SourceDocument
-                    {
-                        FileName = doc.FileName,
-                        Url = doc.Url,
-                        Description = "Inherited Business Registration (" + doc.FileName + ")"
-                    });
-                }
-            }
-        }
-
-        if (client.NicAttachments != null && client.NicAttachments.Count > 0 && string.IsNullOrEmpty(NicFileName))
-        {
-            var firstNic = client.NicAttachments.FirstOrDefault();
-            if (firstNic != null)
-            {
-                NicFileName = firstNic.Url ?? firstNic.FileName;
-            }
+            _isSelectingClient = false;
         }
     }
 
     public override void SelectClientCode(ClientRecord client)
     {
-        _isSelectingClient = true;
         base.SelectClientCode(client);
-        _isSelectingClient = false;
         IsClientCodeDropdownOpen = false;
     }
 
