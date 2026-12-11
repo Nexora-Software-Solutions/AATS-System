@@ -27,8 +27,11 @@ namespace AATS.Desktop.Models
         private Guid? _createdBy;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(DisplayCreatedByName))]
         [property: JsonPropertyName("createdByName")]
-        private string? _createdByName;
+        private string? _createdByName = "Admin";
+
+        public string DisplayCreatedByName => !string.IsNullOrWhiteSpace(CreatedByName) ? CreatedByName : "Admin";
 
         [ObservableProperty]
         [property: JsonPropertyName("branchId")]
@@ -371,6 +374,9 @@ namespace AATS.Desktop.Models
 
         [JsonPropertyName("fileType")]
         public string? FileType { get; set; }
+
+        [JsonPropertyName("attachmentCategory")]
+        public string? AttachmentCategory { get; set; }
 
         public string UploadDateDisplay => CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm");
     }

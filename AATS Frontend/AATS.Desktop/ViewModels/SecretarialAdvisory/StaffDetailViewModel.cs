@@ -79,7 +79,7 @@ namespace AATS.Desktop.ViewModels.SecretarialAdvisory
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = doc.ImagePath, UseShellExecute = true });
+                    ApiService.OpenDocument(doc.ImagePath);
                 }
                 catch (Exception ex)
                 {
@@ -175,7 +175,7 @@ namespace AATS.Desktop.ViewModels.SecretarialAdvisory
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = doc.ImagePath, UseShellExecute = true });
+                    ApiService.OpenDocument(doc.ImagePath);
                 }
                 catch (Exception ex)
                 {

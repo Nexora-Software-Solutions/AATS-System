@@ -10,25 +10,30 @@ using AATS.Infrastructure.Services;
 
 try {
 // Load environment variables from .env file if it exists
-var dir = Directory.GetCurrentDirectory();
-while (dir != null)
+var searchDirs = new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory };
+foreach (var startDir in searchDirs)
 {
-    var dotenv = Path.Combine(dir, ".env");
-    if (File.Exists(dotenv))
+    var dir = startDir;
+    while (dir != null)
     {
-        foreach (var line in File.ReadAllLines(dotenv))
+        var dotenv = Path.Combine(dir, ".env");
+        if (File.Exists(dotenv))
         {
-            if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#")) continue;
-            var parts = line.Split('=', 2);
-            if (parts.Length != 2) continue;
-            var envKey = parts[0].Trim();
-            var envVal = parts[1].Trim();
-            Environment.SetEnvironmentVariable(envKey, envVal);
+            foreach (var line in File.ReadAllLines(dotenv))
+            {
+                if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#")) continue;
+                var parts = line.Split('=', 2);
+                if (parts.Length != 2) continue;
+                var envKey = parts[0].Trim();
+                var envVal = parts[1].Trim();
+                Environment.SetEnvironmentVariable(envKey, envVal);
+            }
+            goto FoundDotEnv;
         }
-        break;
+        dir = Directory.GetParent(dir)?.FullName;
     }
-    dir = Directory.GetParent(dir)?.FullName;
 }
+FoundDotEnv: ;
 
 // Global switch for PostgreSQL DateTime Kind=Local compatibility
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);

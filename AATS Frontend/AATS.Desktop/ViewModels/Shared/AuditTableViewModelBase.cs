@@ -113,6 +113,32 @@ public abstract partial class AuditTableViewModelBase : ViewModelBase
     [ObservableProperty] private string _editTin = string.Empty;
     [ObservableProperty] private string _editDirectorId = string.Empty;
 
+    [ObservableProperty] private decimal _editSubTotal;
+    [ObservableProperty] private decimal _editDiscount;
+    [ObservableProperty] private decimal _editPartialAmount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditOptionCheque))]
+    private string _editPaymentOption = "Cash";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditStatusPartial))]
+    private string _editPaymentStatus = "Unpaid";
+
+    [ObservableProperty] private string _editChequeBank = string.Empty;
+    [ObservableProperty] private string _editChequeNumber = string.Empty;
+    [ObservableProperty] private DateTime? _editChequeDate = DateTime.Now;
+    [ObservableProperty] private decimal? _editChequeAmount = 0.00m;
+    [ObservableProperty] private string _editChequeStatus = "Pending";
+
+    public System.Collections.ObjectModel.ObservableCollection<string> EditPaymentOptionOptions { get; } = new() { "Cash", "Online", "Cheque" };
+    public System.Collections.ObjectModel.ObservableCollection<string> EditPaymentStatusOptions { get; } = new() { "Paid", "Unpaid", "Partial" };
+    public System.Collections.ObjectModel.ObservableCollection<string> EditChequeStatusOptions { get; } = new() { "Pending", "Cleared", "Bounced" };
+    public System.Collections.Generic.List<string> EditBanks => AATS.Desktop.Helpers.BankHelper.GetBanks();
+
+    public bool IsEditOptionCheque => EditPaymentOption == "Cheque";
+    public bool IsEditStatusPartial => EditPaymentStatus == "Partial";
+
     // Display fields (read-only mode)
     public string DisplayClientName => SelectedRecord?.ClientName ?? "N/A";
     public string DisplayId => SelectedRecord?.Code ?? SelectedRecord?.ClientCode ?? "N/A";
@@ -160,6 +186,18 @@ public abstract partial class AuditTableViewModelBase : ViewModelBase
             EditNoOfStaffs = SelectedRecord.NoOfStaffs;
             EditTin = SelectedRecord.TIN ?? string.Empty;
             EditDirectorId = SelectedRecord.DirectorID ?? string.Empty;
+            
+            EditSubTotal = SelectedRecord.SubTotal;
+            EditDiscount = SelectedRecord.Discount;
+            EditPartialAmount = SelectedRecord.PartialAmount;
+            EditPaymentOption = SelectedRecord.PaymentOption ?? "Cash";
+            EditPaymentStatus = SelectedRecord.PaymentStatus ?? "Unpaid";
+            EditChequeBank = SelectedRecord.ChequeBank ?? string.Empty;
+            EditChequeNumber = SelectedRecord.ChequeNumber ?? string.Empty;
+            EditChequeDate = SelectedRecord.ChequeDate ?? DateTime.Now;
+            EditChequeAmount = SelectedRecord.ChequeAmount ?? 0.00m;
+            EditChequeStatus = SelectedRecord.ChequeStatus ?? "Pending";
+            
             IsEditMode = true;
         };
 
@@ -197,7 +235,7 @@ public abstract partial class AuditTableViewModelBase : ViewModelBase
     {
         if (SelectedRecord == null) return;
         SelectedRecord.ClientName = EditClientName;
-        SelectedRecord.PaymentStatus = EditStatus;
+        SelectedRecord.PaymentStatus = EditPaymentStatus;
         SelectedRecord.Period = EditAssessmentYear;
         SelectedRecord.Branch = EditCurrentPeriod;
         SelectedRecord.Notes = EditAuditorNotes;
@@ -207,6 +245,22 @@ public abstract partial class AuditTableViewModelBase : ViewModelBase
         SelectedRecord.NoOfStaffs = EditNoOfStaffs;
         SelectedRecord.TIN = EditTin;
         SelectedRecord.DirectorID = EditDirectorId;
+        
+        SelectedRecord.SubTotal = EditSubTotal;
+        SelectedRecord.Discount = EditDiscount;
+        SelectedRecord.PaymentOption = EditPaymentOption;
+        SelectedRecord.PartialAmount = EditPaymentStatus == "Paid" ? (EditSubTotal - EditDiscount) : (EditPaymentStatus == "Partial" ? EditPartialAmount : 0);
+        SelectedRecord.TotalPayment = EditPaymentStatus switch
+        {
+            "Paid" => 0,
+            "Partial" => Math.Max(0, EditSubTotal - EditDiscount - EditPartialAmount),
+            _ => Math.Max(0, EditSubTotal - EditDiscount)
+        };
+        SelectedRecord.ChequeBank = EditPaymentOption == "Cheque" ? EditChequeBank : null;
+        SelectedRecord.ChequeNumber = EditPaymentOption == "Cheque" ? EditChequeNumber : null;
+        SelectedRecord.ChequeDate = EditPaymentOption == "Cheque" ? EditChequeDate : null;
+        SelectedRecord.ChequeAmount = EditPaymentOption == "Cheque" ? EditChequeAmount : null;
+        SelectedRecord.ChequeStatus = EditPaymentOption == "Cheque" ? EditChequeStatus : null;
         
         await DataService.Instance.UpdateAuditRecordAsync(PageTitle, SelectedRecord);
         

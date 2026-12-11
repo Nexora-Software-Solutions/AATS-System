@@ -112,7 +112,15 @@ namespace AATS.Desktop.ViewModels
 
                 await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    OnClientSelected(client);
+                    _isSelectingClient = true;
+                    try
+                    {
+                        OnClientSelected(client);
+                    }
+                    finally
+                    {
+                        _isSelectingClient = false;
+                    }
                 });
             }
             finally
@@ -123,7 +131,38 @@ namespace AATS.Desktop.ViewModels
 
         protected virtual void OnClientSelected(ClientRecord client)
         {
-            // Derived view models can override to implement automatic document inheritance
+            if (client == null) return;
+            try
+            {
+                var clientNameProp = this.GetType().GetProperty("ClientName");
+                if (clientNameProp != null && clientNameProp.CanWrite)
+                {
+                    clientNameProp.SetValue(this, client.Name ?? string.Empty);
+                }
+                var clientIdProp = this.GetType().GetProperty("ClientId");
+                if (clientIdProp != null && clientIdProp.CanWrite)
+                {
+                    var curVal = clientIdProp.GetValue(this) as string;
+                    if (string.IsNullOrEmpty(curVal) || !string.Equals(curVal, client.ClientCode, StringComparison.OrdinalIgnoreCase))
+                    {
+                        clientIdProp.SetValue(this, client.ClientCode ?? string.Empty);
+                    }
+                }
+                var emailProp = this.GetType().GetProperty("Email");
+                if (emailProp != null && emailProp.CanWrite && !string.IsNullOrEmpty(client.Email))
+                {
+                    emailProp.SetValue(this, client.Email);
+                }
+                var phoneProp = this.GetType().GetProperty("PhoneNo") ?? this.GetType().GetProperty("Phone");
+                if (phoneProp != null && phoneProp.CanWrite && !string.IsNullOrEmpty(client.Phone))
+                {
+                    phoneProp.SetValue(this, client.Phone);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[ViewModelBase] Error auto-populating client fields: {ex.Message}");
+            }
         }
 
         protected async System.Threading.Tasks.Task LoadClientCodesAsync(Func<string>? getClientIdText = null)
@@ -150,7 +189,7 @@ namespace AATS.Desktop.ViewModels
             }
         }
 
-        protected void FilterClientCodes(string? text)
+        protected virtual void FilterClientCodes(string? text)
         {
             if (_isSelectingClient) return;
 
@@ -173,9 +212,10 @@ namespace AATS.Desktop.ViewModels
                     ClientCodeSuggestions.Add(client);
 
                 var match = _allClients.FirstOrDefault(c => string.Equals(c.ClientCode, text, StringComparison.OrdinalIgnoreCase));
-                if (match != null && SelectedClient != match)
+                if (match != null)
                 {
                     SelectedClient = match;
+                    OnClientSelected(match);
                 }
             }
 
@@ -206,9 +246,10 @@ namespace AATS.Desktop.ViewModels
                     ClientNameSuggestions.Add(client);
 
                 var match = _allClients.FirstOrDefault(c => string.Equals(c.Name, text, StringComparison.OrdinalIgnoreCase));
-                if (match != null && SelectedClient != match)
+                if (match != null)
                 {
                     SelectedClient = match;
+                    OnClientSelected(match);
                 }
             }
 
@@ -248,6 +289,7 @@ namespace AATS.Desktop.ViewModels
                 SelectedClient = client;
                 SelectedClientId = client.ClientCode ?? string.Empty;
                 IsClientCodeDropdownOpen = false;
+                OnClientSelected(client);
             }
             finally
             {
@@ -267,6 +309,7 @@ namespace AATS.Desktop.ViewModels
                 SelectedClient = client;
                 SelectedClientId = client.ClientCode ?? string.Empty;
                 IsClientNameDropdownOpen = false;
+                OnClientSelected(client);
             }
             finally
             {

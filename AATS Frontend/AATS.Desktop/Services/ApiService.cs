@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text;
 using System.Threading.Tasks;
+using System.Linq;
 
 namespace AATS.Desktop.Services
 {
@@ -65,6 +66,24 @@ namespace AATS.Desktop.Services
             }
             var fallbackUri = Instance.Client.BaseAddress?.ToString().TrimEnd('/') ?? "http://localhost:5152";
             return $"{fallbackUri}/{pathOrUrl.TrimStart('/')}";
+        }
+
+        public static void OpenDocument(string? pathOrUrl)
+        {
+            if (string.IsNullOrWhiteSpace(pathOrUrl)) return;
+            try
+            {
+                var fullUrl = GetFullDocumentUrl(pathOrUrl);
+                if (!string.IsNullOrWhiteSpace(fullUrl))
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fullUrl) { UseShellExecute = true });
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[ERROR] Error opening document '{pathOrUrl}': {ex.Message}");
+                NotificationService.Instance.AddNotification("Error", $"Could not open document: {ex.Message}");
+            }
         }
 
         public void SetToken(string token)
@@ -263,13 +282,21 @@ namespace AATS.Desktop.Services
             string recordType,
             string recordId)
         {
-            using var form = new MultipartFormDataContent();
-            form.Add(new StringContent(recordType), "recordType");
-            form.Add(new StringContent(recordId), "recordId");
+            var validPaths = (localFilePaths ?? new List<string>())
+                .Where(p => !string.IsNullOrWhiteSpace(p) && System.IO.File.Exists(p))
+                .ToList();
 
-            foreach (var path in localFilePaths)
+            if (validPaths.Count == 0)
             {
-                if (!System.IO.File.Exists(path)) continue;
+                return new List<AATS.Desktop.Models.SourceDocument>();
+            }
+
+            using var form = new MultipartFormDataContent();
+            form.Add(new StringContent(recordType ?? "General"), "recordType");
+            form.Add(new StringContent(recordId ?? ""), "recordId");
+
+            foreach (var path in validPaths)
+            {
                 var bytes = await System.IO.File.ReadAllBytesAsync(path);
                 var fileContent = new ByteArrayContent(bytes);
                 fileContent.Headers.ContentType = new MediaTypeHeaderValue(GetMimeType(path));

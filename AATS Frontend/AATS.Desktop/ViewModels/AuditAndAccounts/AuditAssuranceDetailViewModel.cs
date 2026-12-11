@@ -1,3 +1,4 @@
+using AATS.Desktop.Services;
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.Collections.Generic;
@@ -108,11 +109,39 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
             FilterPart2Files();
         }
 
+        protected override void OnRecordLoaded(AuditRecord? value)
+        {
+            base.OnRecordLoaded(value);
+            _allProcessDocuments.Clear();
+            if (Record?.SourceDocuments != null)
+            {
+                var processTabs = new[] { "Bookkeep", "Draft", "Finalize", "Return" };
+                foreach (var doc in Record.SourceDocuments)
+                {
+                    if (doc.Description != null && System.Linq.Enumerable.Contains(processTabs, doc.Description))
+                    {
+                        _allProcessDocuments.Add(new AppDocument
+                        {
+                            FileName = doc.FileName ?? string.Empty,
+                            FileSize = "Unknown",
+                            Category = doc.Description,
+                            Type = doc.Description,
+                            ImagePath = doc.Url ?? string.Empty,
+                            IsExisting = true
+                        });
+                    }
+                }
+            }
+            FilterPart1Files();
+            FilterPart2Files();
+            FilterProcessFiles();
+        }
+
         private void FilterPart1Files()
         {
             if (Record?.SourceDocuments != null)
             {
-                var filtered = System.Linq.Enumerable.Where(Record.SourceDocuments, d => d.Description == SelectedPart1Tab);
+                var filtered = System.Linq.Enumerable.Where(Record.SourceDocuments, d => MatchesDocumentCategory(d, SelectedPart1Tab));
                 var appDocs = System.Linq.Enumerable.Select(filtered, d => new AppDocument
                 {
                     FileName = d.FileName ?? string.Empty,
@@ -123,13 +152,17 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
                 });
                 FilteredPart1Files = new System.Collections.ObjectModel.ObservableCollection<AppDocument>(appDocs);
             }
+            else
+            {
+                FilteredPart1Files = new System.Collections.ObjectModel.ObservableCollection<AppDocument>();
+            }
         }
 
         private void FilterPart2Files()
         {
             if (Record?.SourceDocuments != null)
             {
-                var filtered = System.Linq.Enumerable.Where(Record.SourceDocuments, d => d.Description == SelectedPart2Tab);
+                var filtered = System.Linq.Enumerable.Where(Record.SourceDocuments, d => MatchesDocumentCategory(d, SelectedPart2Tab));
                 var appDocs = System.Linq.Enumerable.Select(filtered, d => new AppDocument
                 {
                     FileName = d.FileName ?? string.Empty,
@@ -139,6 +172,10 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
                     IsExisting = true
                 });
                 FilteredPart2Files = new System.Collections.ObjectModel.ObservableCollection<AppDocument>(appDocs);
+            }
+            else
+            {
+                FilteredPart2Files = new System.Collections.ObjectModel.ObservableCollection<AppDocument>();
             }
         }
 
@@ -281,7 +318,7 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(doc.ImagePath) { UseShellExecute = true });
+                    ApiService.OpenDocument(doc.ImagePath);
                 }
                 catch (Exception ex)
                 {

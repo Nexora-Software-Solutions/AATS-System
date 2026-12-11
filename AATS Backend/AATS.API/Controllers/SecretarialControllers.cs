@@ -37,9 +37,48 @@ namespace AATS.API.Controllers
                     .Where(d => recordIds.Contains(d.RecordId))
                     .ToListAsync();
 
+                var clientIds = list.Where(r => r.ClientId.HasValue).Select(r => r.ClientId!.Value).Distinct().ToList();
+                var clientDocs = clientIds.Any()
+                    ? await _context.SourceDocuments.Where(d => clientIds.Contains(d.RecordId) && d.RecordType == "Client").ToListAsync()
+                    : new List<SourceDocument>();
+
                 foreach (var r in list)
                 {
-                    r.SourceDocuments = docs.Where(d => d.RecordId == r.Id).ToList();
+                    var recordDocs = docs.Where(d => d.RecordId == r.Id).ToList();
+                    if (r.ClientId.HasValue)
+                    {
+                        var cDocs = clientDocs.Where(d => d.RecordId == r.ClientId.Value).ToList();
+                        foreach (var cd in cDocs)
+                        {
+                            if (!recordDocs.Any(d => (!string.IsNullOrEmpty(d.Url) && d.Url == cd.Url) || (!string.IsNullOrEmpty(d.FileName) && d.FileName == cd.FileName)))
+                            {
+                                string mappedDesc = cd.AttachmentCategory switch
+                                {
+                                    "BR" => "BR",
+                                    "Form01" => "Form 01",
+                                    "ArticleOfAssociation" => "Article of Association",
+                                    "TIN" => "TIN",
+                                    "NIC" => "NIC",
+                                    _ => cd.Description ?? cd.AttachmentCategory ?? "Attachment"
+                                };
+
+                                recordDocs.Add(new SourceDocument
+                                {
+                                    Id = cd.Id,
+                                    RecordId = r.Id,
+                                    RecordType = "Secretarial",
+                                    FileName = cd.FileName,
+                                    Url = cd.Url,
+                                    Description = mappedDesc,
+                                    AttachmentCategory = cd.AttachmentCategory,
+                                    FileSize = cd.FileSize,
+                                    FileType = cd.FileType,
+                                    CreatedAt = cd.CreatedAt
+                                });
+                            }
+                        }
+                    }
+                    r.SourceDocuments = recordDocs;
                 }
             }
 
@@ -55,10 +94,47 @@ namespace AATS.API.Controllers
 
             if (item != null)
             {
-                var docs = await _context.SourceDocuments
+                var recordDocs = await _context.SourceDocuments
                     .Where(d => d.RecordId == id)
                     .ToListAsync();
-                item.SourceDocuments = docs;
+
+                if (item.ClientId.HasValue)
+                {
+                    var clientDocs = await _context.SourceDocuments
+                        .Where(d => d.RecordId == item.ClientId.Value && d.RecordType == "Client")
+                        .ToListAsync();
+
+                    foreach (var cd in clientDocs)
+                    {
+                        if (!recordDocs.Any(d => (!string.IsNullOrEmpty(d.Url) && d.Url == cd.Url) || (!string.IsNullOrEmpty(d.FileName) && d.FileName == cd.FileName)))
+                        {
+                            string mappedDesc = cd.AttachmentCategory switch
+                            {
+                                "BR" => "BR",
+                                "Form01" => "Form 01",
+                                "ArticleOfAssociation" => "Article of Association",
+                                "TIN" => "TIN",
+                                "NIC" => "NIC",
+                                _ => cd.Description ?? cd.AttachmentCategory ?? "Attachment"
+                            };
+
+                            recordDocs.Add(new SourceDocument
+                            {
+                                Id = cd.Id,
+                                RecordId = item.Id,
+                                RecordType = "Secretarial",
+                                FileName = cd.FileName,
+                                Url = cd.Url,
+                                Description = mappedDesc,
+                                AttachmentCategory = cd.AttachmentCategory,
+                                FileSize = cd.FileSize,
+                                FileType = cd.FileType,
+                                CreatedAt = cd.CreatedAt
+                            });
+                        }
+                    }
+                }
+                item.SourceDocuments = recordDocs;
             }
 
             return item;
@@ -115,9 +191,50 @@ namespace AATS.API.Controllers
 
             await _context.SaveChangesAsync();
 
+            if (record.ClientId.HasValue)
+            {
+                var clientDocs = await _context.SourceDocuments
+                    .Where(d => d.RecordId == record.ClientId.Value && d.RecordType == "Client")
+                    .ToListAsync();
+
+                var existingDocs = await _context.SourceDocuments
+                    .Where(d => d.RecordId == record.Id)
+                    .ToListAsync();
+
+                foreach (var cd in clientDocs)
+                {
+                    bool alreadyAdded = existingDocs.Any(d => (!string.IsNullOrEmpty(d.Url) && d.Url == cd.Url) || (!string.IsNullOrEmpty(d.FileName) && d.FileName == cd.FileName));
+                    if (!alreadyAdded)
+                    {
+                        string mappedDesc = cd.AttachmentCategory switch
+                        {
+                            "BR" => "BR",
+                            "Form01" => "Form 01",
+                            "ArticleOfAssociation" => "Article of Association",
+                            "TIN" => "TIN",
+                            "NIC" => "NIC",
+                            _ => cd.Description ?? cd.AttachmentCategory ?? "Attachment"
+                        };
+
+                        _context.SourceDocuments.Add(new SourceDocument
+                        {
+                            RecordId = record.Id,
+                            RecordType = "Secretarial",
+                            FileName = cd.FileName,
+                            Url = cd.Url,
+                            Description = mappedDesc,
+                            AttachmentCategory = cd.AttachmentCategory,
+                            FileSize = cd.FileSize,
+                            FileType = cd.FileType
+                        });
+                    }
+                }
+                await _context.SaveChangesAsync();
+            }
+
             record.Officers = officers;
             record.StaffMembers = staffMembers;
-            record.SourceDocuments = sourceDocs;
+            record.SourceDocuments = await _context.SourceDocuments.Where(d => d.RecordId == record.Id).ToListAsync();
 
             if (record.ClientId.HasValue && record.TotalPayment > 0 && record.PaymentStatus != "Paid")
             {

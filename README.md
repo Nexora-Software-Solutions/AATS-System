@@ -1,16 +1,38 @@
-# AATS - Accounting, Audit, Tax & Secretarial Desktop Application
+# AATS — Accounting, Audit, Tax & Secretarial Desktop Application
 
-AATS is an enterprise desktop management solution built with **Avalonia UI (.NET 10)** for the frontend desktop client, **C# .NET 10 Web API** for the backend services, and **Supabase PostgreSQL** for cloud data persistence.
+**Official Release v1 (v4.8)**
+
+AATS is an enterprise desktop management solution built with **Avalonia UI (.NET 10)** for the Windows desktop client, **ASP.NET Core (.NET 10) Web API** for backend services, **Supabase PostgreSQL** for cloud data persistence, and **Cloudflare R2** (with local disk fallback) for source document storage.
 
 ---
 
-## 🚀 Quick Start Guide for Testers
+## 📖 About the Application
+
+AATS streamlines day-to-day operations for accounting, audit, tax, and corporate secretarial practices in a single unified workspace:
+
+- **Client Management** — Centralized client profiles, officer details, and activity tracking.
+- **Audit & Accounts** — Manage Audit & Assurance, Internal Audit, Internal Control, Forensic Audit, Management Accounts, Tax Accounts, and other audit engagements.
+- **Tax Filing** — Track CIT, IIT, VAT, WHT, SSCL, and additional tax filings with document attachments and status workflows.
+- **Secretarial & Advisory** — Handle Company Registrations, BOI, EPF/ETF & Staff records, Form 15, Business Plans, HR Consulting, Import/Export, Trade Licenses, Trademarks, and related engagements.
+- **Role-Based Access Control (RBAC)** — Tailored navigation, permissions, and color-themed workspaces per role (`Admin`, `Audit`, `Tax`, `Secretarial`, and `All`).
+- **Document Storage & Email OTP** — Upload, view, download, and delete supporting documents via Cloudflare R2 or local fallback, plus SMTP email OTP verification and password recovery.
+- **Reporting & Notifications** — Built-in dashboards, outstanding balance tracking, activity logs, and real-time notifications.
+
+---
+
+## 🏗️ Project Structure
+
+- `AATS Backend/` — .NET 10 solution containing `AATS.API`, `AATS.Application`, `AATS.Domain`, `AATS.Infrastructure`, `AATS.AppHost`, and `AATS.Tests`.
+- `AATS Frontend/AATS.Desktop/` — Avalonia UI (.NET 10 Windows) desktop application (`Views`, `ViewModels`, `Models`, `Services`).
+
+---
+
+## 🚀 Quick Start Guide
 
 ### Prerequisites
-Before running the application, ensure your environment has the following installed:
-1. **.NET 10 SDK** (Download from [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/10.0))
-2. **Git** (for cloning and branch management)
-3. Access to **Supabase PostgreSQL** (or your target PostgreSQL database instance).
+1. **.NET 10 SDK** (see `global.json`, download from [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/10.0))
+2. **Git**
+3. **Supabase PostgreSQL** (or another PostgreSQL instance)
 
 ---
 
@@ -41,7 +63,17 @@ CREATE INDEX IF NOT EXISTS idx_tax_records_is_deleted ON tax_records(is_deleted)
 
 ---
 
-## 🖥️ Step 2: Running the Application
+## ⚙️ Step 2: Environment Configuration
+
+Copy `AATS Backend/.env.example` to `AATS Backend/.env` (or `AATS Backend/AATS.API/.env`) and configure your credentials:
+- `ConnectionStrings__DefaultConnection` — Supabase PostgreSQL connection string
+- `Jwt__Key`, `Jwt__Issuer`, `Jwt__Audience` — JWT authentication settings
+- `Smtp__*` — SMTP server settings for OTP email delivery
+- `CloudflareR2__*` — Cloudflare R2 credentials for cloud document uploads (falls back to local disk storage if unconfigured)
+
+---
+
+## 🖥️ Step 3: Running the Application
 
 ### 1. Launch Backend API
 Open a terminal in the root project directory:
@@ -49,7 +81,7 @@ Open a terminal in the root project directory:
 cd "AATS Backend\AATS.API"
 dotnet run
 ```
-The API server will launch locally at `http://localhost:5000` (or `https://localhost:5001`).
+The API server will launch locally at `http://localhost:5152` (with Swagger available in Development mode).
 
 ### 2. Launch Desktop Application
 Open a second terminal window:
@@ -57,7 +89,7 @@ Open a second terminal window:
 cd "AATS Frontend\AATS.Desktop"
 dotnet run
 ```
-The Avalonia desktop application window will open automatically.
+The Avalonia desktop application window will open automatically and connect to `http://localhost:5152`.
 
 ---
 
@@ -71,12 +103,13 @@ The Avalonia desktop application window will open automatically.
 | **Secretarial** | `sec_user` | Client, Dashboard, Secretarial & Advisory section |
 
 ---
+
 ## 🔐 Default Test Login Credentials
 
 | Role | Username | Password |
 | :--- | :--- | :--- |
-| **Admin** | `admin` | Admin@123 |
-| **Audit** | `audit` | audit123 |
-| **Tax** | `tax` | tax123 |
-| **Secretarial** | `secretarial` | secretarial23 |
-| **All** | `all` | alll23 |
+| **Admin** | `admin` | `Admin@123` |
+| **Audit** | `audit` | `audit123` |
+| **Tax** | `tax` | `tax123` |
+| **Secretarial** | `secretarial` | `secretarial23` |
+| **All** | `all` | `alll23` |

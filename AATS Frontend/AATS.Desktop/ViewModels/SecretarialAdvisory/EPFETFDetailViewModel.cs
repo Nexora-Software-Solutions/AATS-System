@@ -245,7 +245,7 @@ namespace AATS.Desktop.ViewModels.SecretarialAdvisory
             string fullUrl = ApiService.GetFullDocumentUrl(target);
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fullUrl) { UseShellExecute = true });
+                ApiService.OpenDocument(fullUrl);
             }
             catch (Exception ex)
             {
@@ -272,7 +272,7 @@ namespace AATS.Desktop.ViewModels.SecretarialAdvisory
                 }
                 else if (System.IO.File.Exists(fullUrl))
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fullUrl) { UseShellExecute = true });
+                    ApiService.OpenDocument(fullUrl);
                 }
             }
             catch (Exception ex)

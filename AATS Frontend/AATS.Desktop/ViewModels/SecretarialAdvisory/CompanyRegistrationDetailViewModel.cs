@@ -98,7 +98,7 @@ namespace AATS.Desktop.ViewModels.SecretarialAdvisory
             if (string.IsNullOrWhiteSpace(BoResponsiblePersonNicFileName)) return;
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(BoResponsiblePersonNicFileName) { UseShellExecute = true });
+                ApiService.OpenDocument(BoResponsiblePersonNicFileName);
             }
             catch (Exception ex)
             {
@@ -397,6 +397,8 @@ namespace AATS.Desktop.ViewModels.SecretarialAdvisory
                 }));
             }
             AllAttachmentFiles = new ObservableCollection<AppDocument>(allAttachments);
+            UpdateFilteredFiles();
+            UpdateFilteredAttachments();
         }
 
         private void UpdateFilteredFiles()
@@ -909,7 +911,7 @@ namespace AATS.Desktop.ViewModels.SecretarialAdvisory
                 // For non-images (like PDF), open in default viewer or browser
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fullUrl) { UseShellExecute = true });
+                    ApiService.OpenDocument(fullUrl);
                 }
                 catch (Exception ex)
                 {
@@ -1135,7 +1137,7 @@ namespace AATS.Desktop.ViewModels.SecretarialAdvisory
                 }
                 else if (System.IO.File.Exists(fullUrl))
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fullUrl) { UseShellExecute = true });
+                    ApiService.OpenDocument(fullUrl);
                 }
             }
             catch (Exception ex)

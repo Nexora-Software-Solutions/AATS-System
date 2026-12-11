@@ -60,15 +60,27 @@ public abstract partial class TaxTableViewModelBase : ViewModelBase
     [ObservableProperty] private ObservableCollection<string> _previewDocuments = new();
     
     [RelayCommand]
-    private void PreviewDocument(string fileName) { }
+    private void PreviewDocument(string fileName)
+    {
+        ApiService.OpenDocument(fileName);
+    }
 
     partial void OnSelectedRecordChanged(TaxRecord? value)
     {
         if (value != null)
         {
-            // Populate mock documents for preview when a record is selected
             PreviewDocuments.Clear();
-            PreviewDocuments.Add($"Payment_Slip_{value.Code ?? "1"}.pdf");
+            if (value.SourceDocuments != null)
+            {
+                foreach (var doc in value.SourceDocuments)
+                {
+                    var path = !string.IsNullOrEmpty(doc.Url) ? doc.Url : doc.FileName;
+                    if (!string.IsNullOrEmpty(path) && !PreviewDocuments.Contains(path))
+                    {
+                        PreviewDocuments.Add(path);
+                    }
+                }
+            }
         }
     }
 

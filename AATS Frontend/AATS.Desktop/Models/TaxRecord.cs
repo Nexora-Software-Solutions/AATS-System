@@ -47,11 +47,16 @@ namespace AATS.Desktop.Models
         [System.Text.Json.Serialization.JsonPropertyName("branchName")]
         public string? Branch { get; set; }
 
-        [System.Text.Json.Serialization.JsonPropertyName("createdBy")]
-        public Guid? CreatedBy { get; set; }
+        private string? _createdByName = "Admin";
 
         [System.Text.Json.Serialization.JsonPropertyName("createdByName")]
-        public string? CreatedByName { get; set; }
+        public string? CreatedByName
+        {
+            get => !string.IsNullOrWhiteSpace(_createdByName) ? _createdByName : "Admin";
+            set => _createdByName = value;
+        }
+
+        public string DisplayCreatedByName => CreatedByName ?? "Admin";
 
         [System.Text.Json.Serialization.JsonPropertyName("createdAt")]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

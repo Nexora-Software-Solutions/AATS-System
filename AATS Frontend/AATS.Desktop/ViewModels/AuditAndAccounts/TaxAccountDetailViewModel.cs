@@ -1,6 +1,8 @@
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
 using AATS.Desktop.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -31,7 +33,17 @@ namespace AATS.Desktop.ViewModels.AuditAndAccounts
 
         
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(FilteredSourceDocuments))]
         private string _selectedSourceDocumentTab = "BR";
+
+        public ObservableCollection<SourceDocument> FilteredSourceDocuments =>
+            new(SourceDocuments.Where(d => MatchesDocumentCategory(d, SelectedSourceDocumentTab)));
+
+        protected override void OnRecordLoaded(AuditRecord? value)
+        {
+            base.OnRecordLoaded(value);
+            OnPropertyChanged(nameof(FilteredSourceDocuments));
+        }
 
         [RelayCommand]
         private void SelectSourceDocumentTab(string tabName)

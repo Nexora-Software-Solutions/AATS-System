@@ -174,24 +174,8 @@ public partial class ClientDetailViewModel : ViewModelBase
     private void PreviewDocument(AppDocument doc)
     {
         if (doc == null) return;
-        var path = doc.ImagePath ?? doc.FileName;
-        if (string.IsNullOrEmpty(path)) return;
-
-        try
-        {
-            if (path.StartsWith("http", StringComparison.OrdinalIgnoreCase) || System.IO.File.Exists(path))
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
-            }
-            else
-            {
-                NotificationService.Instance.AddNotification("Preview", $"Previewing document: {doc.FileName}");
-            }
-        }
-        catch (Exception ex)
-        {
-            NotificationService.Instance.AddNotification("Error", $"Could not open preview: {ex.Message}");
-        }
+        var path = !string.IsNullOrWhiteSpace(doc.ImagePath) ? doc.ImagePath : doc.FileName;
+        ApiService.OpenDocument(path);
     }
 
     [RelayCommand]

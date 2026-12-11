@@ -52,7 +52,7 @@ public partial class HRConsultingDetailViewModel : DetailViewModelBase
             string fullUrl = ApiService.GetFullDocumentUrl(target);
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fullUrl) { UseShellExecute = true });
+                ApiService.OpenDocument(fullUrl);
             }
             catch (Exception ex)
             {
@@ -80,7 +80,7 @@ public partial class HRConsultingDetailViewModel : DetailViewModelBase
                     }
                     else if (System.IO.File.Exists(fullUrl))
                     {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fullUrl) { UseShellExecute = true });
+                        ApiService.OpenDocument(fullUrl);
                     }
                 }
             }

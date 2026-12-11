@@ -1,3 +1,4 @@
+using AATS.Desktop.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -172,7 +173,7 @@ namespace AATS.Desktop.ViewModels.SecretarialAdvisory
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(doc.ImagePath) { UseShellExecute = true });
+                    ApiService.OpenDocument(doc.ImagePath);
                 }
                 catch (Exception ex)
                 {

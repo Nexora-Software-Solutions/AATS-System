@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -273,11 +273,11 @@
                                     <TextBlock Text="{Binding SelectedSourceDocumentTab}" Foreground="{DynamicResource TextMuted}" FontSize="12" FontWeight="Bold"/>
                                 </StackPanel>
                                 
-                                <TextBlock Text="No documents found." Foreground="{DynamicResource TextFaint}" FontStyle="Italic" HorizontalAlignment="Center" Margin="0,20" IsVisible="{Binding !SourceDocuments.Count}"/>
+                                <TextBlock Text="No documents found." Foreground="{DynamicResource TextFaint}" FontStyle="Italic" HorizontalAlignment="Center" Margin="0,20" IsVisible="{Binding !FilteredSourceDocuments.Count}"/>
                             </StackPanel>
                             
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,16,0,0" MaxHeight="350">
-                                <ItemsControl ItemsSource="{Binding SourceDocuments}" IsVisible="{Binding SourceDocuments.Count}">
+                                <ItemsControl ItemsSource="{Binding FilteredSourceDocuments}" IsVisible="{Binding FilteredSourceDocuments.Count}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="models:SourceDocument">
                                             <Border Classes="document-item" Background="{DynamicResource DrawerHeaderBg}" CornerRadius="10" Padding="16,12" Margin="0,0,0,8" BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1">

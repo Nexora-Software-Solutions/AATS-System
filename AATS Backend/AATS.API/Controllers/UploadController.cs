@@ -82,7 +82,7 @@ namespace AATS.API.Controllers
             }
 
             if (inputFiles == null || inputFiles.Count == 0)
-                return BadRequest(new { error = "No files provided." });
+                return Ok(new List<object>());
 
             var typeStr = recordType;
             if (string.IsNullOrWhiteSpace(typeStr) && Request.HasFormContentType && Request.Form.ContainsKey("recordType"))

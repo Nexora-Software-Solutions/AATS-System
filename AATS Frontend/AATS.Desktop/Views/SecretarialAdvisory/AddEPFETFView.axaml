@@ -60,7 +60,7 @@
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="15" VerticalAlignment="Bottom">
                         <Button Classes="btn-cancel" Content="Cancel" Command="{Binding DiscardChangesCommand}"/>
                         <Button Classes="btn-save" Command="{Binding SaveRecordCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsHitTestVisible="False">
                                 <i:Icon Value="fa-regular fa-floppy-disk" FontSize="14"/>
                                 <TextBlock Text="{Binding SaveButtonText}"/>
                             </StackPanel>
@@ -226,3 +226,4 @@
         </Popup>
     </Panel>
 </UserControl>
+
